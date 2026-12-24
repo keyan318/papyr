@@ -1,0 +1,100 @@
+import Constants from 'expo-constants';
+import { Platform, Share } from 'react-native';
+
+import { server } from '@/lib/account';
+import { makeEdition, type Edition } from '@/lib/edition';
+import type { Book, Media, Page } from '@/lib/model';
+import { BUCKET, pictureName, readShared, videoName } from '@/lib/shared';
+import { linkBook, pictureToShare, videoToShare } from '@/lib/store';
+
+const OFFLINE = 'Papyr couldn’t connect. Check your internet and try again.';
+const NOT_YOURS = 'This journal was shared from another account. Log in with that one to change its link.';
+
+function check(error: { message: string } | null) {
+  if (!error) return;
+  console.warn('Sharing failed', error.message);
+  throw new Error(/network|fetch/i.test(error.message) ? OFFLINE : 'Something went wrong while sharing. Try again in a moment.');
+}
+
+/** The address a friend opens. While developing it is this computer's, which only works on the same Wi-Fi. */
+export function linkUrl(link: string): string {
+  const host = Constants.expoConfig?.hostUri;
+  const site = process.env.EXPO_PUBLIC_SITE_URL || (Platform.OS === 'web' ? window.location.origin : __DEV__ && host ? `http://${host}` : '');
+  if (!site) throw new Error('Sharing by link isn’t set up yet.');
+  return `${site}/j/${link}`;
+}
+
+/** Where files are kept on this phone is nobody else's business, and a covered-up photo isn't shared. */
+function cleaned(edition: Edition): Edition {
+  const bare = ({ id, kind, width, height }: Media): Media => ({ id, kind, width, height, uri: '' });
+  const { cover } = edition;
+  const photo = cover?.photo && !cover.art ? bare(cover.photo) : undefined;
+  return { ...edition, media: edition.media.map(bare), cover: cover && { ...cover, photo } };
+}
+
+/** Whether this account made the link. One made by another account that still works can't be touched, or quietly left up. */
+const isMine = async (link: string) => {
+  const { data: signedIn } = await server().auth.getSession();
+  if (!signedIn.session) throw new Error('Sign in first, with the account you shared this journal from.');
+  const { data, error } = await server().from('editions').select('id').eq('id', link).maybeSingle();
+  check(error);
+  if (!data && (await readShared(link).catch(() => Promise.reject(new Error(OFFLINE))))) throw new Error(NOT_YOURS);
+  return !!data;
+};
+const filesOf = async (link: string) => {
+  const { data, error } = await server().storage.from(BUCKET).list(link, { limit: 1000 });
+  check(error);
+  return (data ?? []).map((f) => f.name);
+};
+const removeFiles = async (link: string, names: string[]) => {
+  if (names.length) check((await server().storage.from(BUCKET).remove(names.map((n) => `${link}/${n}`))).error);
+};
+
+/** Puts a copy of the chosen pages online and returns its link. Sharing again renews the copy behind the same link. */
+export async function publishBook(book: Book, pages: Page[], author: string, progress: (done: number, total: number) => void): Promise<string> {
+  linkUrl(''); // Nothing goes online unless there's an address to read it at.
+  const edition = cleaned(makeEdition(book, pages, author));
+  const pictures = [...edition.media, ...(edition.cover?.photo ? [edition.cover.photo] : [])];
+  const wanted = new Map<string, () => Promise<{ body: ArrayBuffer; type: string }>>();
+  for (const m of pictures) {
+    wanted.set(pictureName(m.id), () => pictureToShare(book.id, m.id));
+    if (m.kind === 'video') wanted.set(videoName(m.id), videoToShare(book.id, m.id));
+  }
+
+  let link = book.link;
+  if (!link || !(await isMine(link))) {
+    const { data, error } = await server().from('editions').insert({ edition: null }).select('id').single();
+    check(error);
+    link = data!.id as string;
+    linkBook(book.id, link);
+  }
+
+  // The new files go up before the pages that show them, so nobody reads a copy with holes in it.
+  const there = await filesOf(link);
+  const missing = [...wanted].filter(([name]) => !there.includes(name));
+  for (const [i, [name, read]] of missing.entries()) {
+    progress(i, missing.length);
+    const { body, type } = await read();
+    check((await server().storage.from(BUCKET).upload(`${link}/${name}`, body, { contentType: type, cacheControl: '300' })).error);
+  }
+  check((await server().from('editions').update({ edition, updated_at: new Date().toISOString() }).eq('id', link).select('id').single()).error);
+  await removeFiles(link, there.filter((name) => !wanted.has(name)));
+  return link;
+}
+
+/** Takes a shared copy down. The link stops working at once. */
+export async function unpublishBook(bookId: string, link: string) {
+  if (await isMine(link)) {
+    check((await server().from('editions').update({ edition: null }).eq('id', link)).error);
+    await removeFiles(link, await filesOf(link));
+    check((await server().from('editions').delete().eq('id', link)).error);
+  }
+  linkBook(bookId, undefined);
+}
+
+/** Hands a link to the phone's share sheet. */
+export async function sendLink(link: string, title: string) {
+  const url = linkUrl(link);
+  if (Platform.OS === 'web') return navigator.clipboard.writeText(url);
+  await Share.share(Platform.OS === 'ios' ? { url } : { message: url, title }, { dialogTitle: `Share ${title}` });
+}

@@ -24,15 +24,35 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "expo-router",
+      ["expo-router", { "asyncRoutes": { "web": false } }],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#1B2A5E",
+          "image": "./assets/images/splash-stalk.png",
+          "imageWidth": 200
         }
-      ]
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Papyr needs your photos and videos so you can add them to your journals.",
+          "cameraPermission": "Papyr uses the camera so you can add photos and videos to your journals.",
+          "microphonePermission": "Papyr uses the microphone when you record a video for your journal."
+        }
+      ],
+      "expo-video",
+      "expo-asset",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Papyr uses the microphone when you record a video for your journal.",
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-sharing",
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,

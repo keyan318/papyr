@@ -1,0 +1,61 @@
+/* The scenery. Only transforms and opacity move, so the phone never has to redraw it. */
+.pl-scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; animation: pl-arrive 0.9s ease-out; }
+.pl-box { position: absolute; }
+.pl-layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pl-window { position: absolute; overflow: hidden; }
+
+.pl-drift, .pl-glide, .pl-bob, .pl-tide, .pl-sway, .pl-mist, .pl-flicker, .pl-twinkle, .pl-breathe, .pl-steam, .pl-ripple, .pl-wave { animation: pl-drift 40s ease-in-out infinite alternate; will-change: transform, opacity; }
+.pl-glide { animation-name: pl-glide; animation-duration: 26s; }
+.pl-bob { animation-name: pl-bob; animation-duration: 7s; }
+.pl-tide { animation-name: pl-tide; animation-duration: 4.5s; }
+.pl-sway { animation-name: pl-sway; animation-duration: 6s; transform-origin: 50% 0; }
+.pl-mist { animation-name: pl-mist; animation-duration: 3.4s; transform-origin: 50% 39%; }
+.pl-flicker { animation-name: pl-flicker; animation-duration: 2.7s; animation-timing-function: linear; }
+.pl-twinkle { animation-name: pl-twinkle; animation-duration: 3.8s; }
+.pl-breathe { animation-name: pl-breathe; animation-duration: 9s; transform-origin: 52.8% 20.9%; }
+.pl-steam { animation: pl-steam 4.5s ease-out infinite; }
+.pl-ripple { animation: pl-steam 2.6s ease-out infinite; }
+.pl-wave { animation-name: pl-wave; animation-duration: 2.2s; transform-origin: 72% 12%; }
+.pl-late { animation-delay: -2.1s; }
+/* These are drawn three times over, one above the other, and move down by exactly one: 240 or 340 out of 844. */
+.pl-fall { animation: pl-240 1.5s linear infinite; will-change: transform; }
+.pl-snow { animation: pl-240 15s linear infinite; will-change: transform; }
+.pl-rain { animation: pl-340 1.1s linear infinite; will-change: transform; }
+
+@keyframes pl-arrive { from { opacity: 0; } }
+@keyframes pl-drift { from { transform: translateX(-3%); } to { transform: translateX(6%); } }
+@keyframes pl-glide { from { transform: translate(-6%, 0.6%); } to { transform: translate(12%, -1.2%); } }
+@keyframes pl-bob { from { transform: translate(-2%, 0); } to { transform: translate(3%, 0.4%); } }
+@keyframes pl-tide { from { transform: translate(-1.5%, -0.5%); } to { transform: translate(1.5%, 1.3%); } }
+@keyframes pl-sway { from { transform: rotate(-0.7deg); } to { transform: rotate(0.9deg); } }
+@keyframes pl-mist { from { transform: scale(0.96); opacity: 0.65; } to { transform: scale(1.05); opacity: 1; } }
+@keyframes pl-flicker { 0%, 100% { opacity: 1; } 18% { opacity: 0.84; } 31% { opacity: 0.97; } 52% { opacity: 0.8; } 70% { opacity: 0.94; } 84% { opacity: 0.86; } }
+@keyframes pl-twinkle { from { opacity: 1; } to { opacity: 0.45; } }
+@keyframes pl-breathe { from { transform: scale(0.98); } to { transform: scale(1.05); } }
+@keyframes pl-steam { 0% { opacity: 0; transform: translateY(0.5%); } 35% { opacity: 1; } 100% { opacity: 0; transform: translateY(-0.8%); } }
+@keyframes pl-wave { from { transform: skewY(-0.5deg); } to { transform: skewY(0.7deg); } }
+@keyframes pl-240 { to { transform: translateY(28.436%); } }
+@keyframes pl-340 { to { transform: translateY(40.284%); } }
+
+/* While you write, the place holds still. */
+.bk-desk:has(.bk-prose:focus, .bk-title:focus) .pl-layer { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .pl-scene, .pl-layer { animation: none; }
+}
+
+/* The desk, once it's somewhere: tools lie on slips of the place's own paper, and the book leaves room for the view. */
+.bk-desk.is-placed > :not(.pl-scene) { position: relative; }
+.is-placed .bk-top { height: 48px; padding: 0 8px; }
+.bk-desk.is-placed .bk-close, .is-placed .bk-actions { min-height: 42px; background: var(--sheet); border-radius: 21px; }
+.bk-desk.is-placed .bk-close { padding: 0 16px 0 8px; }
+.is-placed .bk-actions { align-items: center; padding: 0 5px; }
+.is-placed .bk-toolbar, .is-placed .bk-panel { margin: 0 8px; border-radius: 26px; background: var(--sheet); }
+.is-placed .bk-panel { bottom: 58px; }
+.bk-desk.is-placed .bk-tool { border-radius: 20px; }
+.bk-desk.is-placed .bk-tool[aria-pressed='true'], .bk-desk.is-placed .bk-tool:active { background: color-mix(in srgb, var(--navy) 13%, transparent); }
+.is-placed .bk-count { width: fit-content; margin: 6px auto; padding: 10px 18px; border-radius: 21px; background: var(--sheet); }
+.is-placed .bk-title::placeholder, .is-placed .bk-prose p.is-editor-empty:first-child::before { color: #666b7c; }
+/* With the keyboard up there's no room to spare, and the page takes it all. */
+@container (min-height: 480px) {
+  .is-placed .bk-book { align-self: end; margin-bottom: 14px; height: min(67cqh, min(100cqw - 36px, 460px) * 1.6); }
+}
