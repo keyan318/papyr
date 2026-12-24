@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { Body, Button } from '@/components/library/ui';
 import { WrittenDays } from '@/components/library/written-days';
 import { logOut, useAccount } from '@/lib/account';
 import { fonts, ink, muted, paper, rule } from '@/lib/colors';
 import { isBlank } from '@/lib/model';
+import { deleteAccount } from '@/lib/publish';
 import { tapFeedback } from '@/lib/sounds';
 import { updateReader, useBooks, useReader } from '@/lib/store';
 
@@ -29,6 +30,23 @@ export default function ProfileScreen() {
   const reader = useReader();
   const books = useBooks();
   const account = useAccount();
+  const [deleting, setDeleting] = useState(false);
+
+  const remove = async () => {
+    setDeleting(true);
+    try {
+      await deleteAccount();
+      Alert.alert('Your account was deleted', 'The journals on this phone are still here.');
+    } catch (e) {
+      Alert.alert('Your account wasn’t deleted', e instanceof Error ? e.message : 'Try again in a moment.');
+    }
+    setDeleting(false);
+  };
+  const askToRemove = () =>
+    Alert.alert('Delete your account?', 'Your account will be removed, and every journal you shared by link will stop opening. Journals on this phone are kept. This can’t be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete account', style: 'destructive', onPress: remove },
+    ]);
 
   const pages = books.flatMap((b) => b.pages).filter((p) => !isBlank(p));
   const pictures = pages.reduce((n, p) => n + p.media.length, 0);
@@ -72,6 +90,14 @@ export default function ProfileScreen() {
         </Setting>
         <Setting name="Account" about={account ? (account.email ?? 'Signed in') : 'You’re using Papyr without an account.'}>
           {account ? <Button kind="quiet" label="Log out" onPress={() => logOut().catch(() => {})} /> : <Button kind="quiet" label="Sign in" onPress={() => router.push('/sign-in')} />}
+        </Setting>
+        {(account || deleting) && (
+          <Setting name="Delete account" about="Removes your account and the journals you shared by link.">
+            <Button kind="danger" label={deleting ? 'Deleting' : 'Delete'} disabled={deleting} onPress={askToRemove} />
+          </Setting>
+        )}
+        <Setting name="Privacy" about="What Papyr keeps, and where.">
+          <Button kind="quiet" label="Read" onPress={() => router.push('/privacy')} />
         </Setting>
       </View>
     </ScrollView>

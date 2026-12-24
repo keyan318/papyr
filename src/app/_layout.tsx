@@ -6,7 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
-import { PhoneOnly } from '@/components/library/phone-only';
+import { Landing } from '@/components/library/landing';
 import { Launch } from '@/components/onboarding/launch';
 import { loadBooks } from '@/lib/store';
 
@@ -24,9 +24,9 @@ export default function RootLayout() {
     Caveat_700Bold: require('@expo-google-fonts/caveat/700Bold/Caveat_700Bold.ttf'),
   });
 
-  // A friend opening a shared journal goes straight to it, without Papyr's own opening.
+  // A friend opening a shared journal, or someone reading the privacy page, goes straight to it, without Papyr's own opening.
   const pathname = usePathname();
-  const [visiting] = useState(() => pathname.startsWith('/j/'));
+  const [visiting] = useState(() => pathname.startsWith('/j/') || pathname === '/privacy');
 
   useEffect(() => {
     loadBooks();
@@ -37,7 +37,7 @@ export default function RootLayout() {
 
   if (!fontsReady) return null;
   // The website is only for reading: a browser has nowhere to keep a journal, so writing there would be lost.
-  if (Platform.OS === 'web' && !__DEV__ && !visiting) return <PhoneOnly />;
+  if (Platform.OS === 'web' && !__DEV__ && !visiting) return <Landing />;
 
   return (
     <>
@@ -47,6 +47,7 @@ export default function RootLayout() {
         <Stack.Screen name="sign-in" options={{ animation: 'fade' }} />
         <Stack.Screen name="auth" options={{ animation: 'fade' }} />
         <Stack.Screen name="j/[id]" options={{ animation: 'fade' }} />
+        <Stack.Screen name="privacy" />
         <Stack.Screen name="new" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="read/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="share/[id]" options={{ presentation: 'fullScreenModal' }} />

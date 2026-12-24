@@ -1,4 +1,5 @@
 import { Redirect, router } from 'expo-router';
+import type { GenerateMetadataFunction } from 'expo-router/server';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { BookCover } from '@/components/library/book-cover';
@@ -12,6 +13,13 @@ import { GUIDES } from '@/lib/guided';
 import { isBlank, pageCount, type Book } from '@/lib/model';
 import { suggestGuides } from '@/lib/onboarding';
 import { useBooks, useBooksLoaded, useFirstVisit, useReader } from '@/lib/store';
+
+/** What the website's front page says about itself. */
+export const generateMetadata: GenerateMetadataFunction = async () => {
+  const title = 'Papyr: keep a journal on your phone';
+  const description = 'Make journals with real covers, write in them with your photos and videos, and share the ones you choose. Free for Android.';
+  return { title, description, openGraph: { title, description, siteName: 'Papyr' } };
+};
 
 const RECENT = 7;
 const ACROSS = 3;

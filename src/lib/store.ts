@@ -278,6 +278,11 @@ export function linkBook(id: string, link: string | undefined) {
   commit(books.map((b) => (b.id === id ? { ...b, link } : b)));
 }
 
+/** Forgets a link that has been taken down, on whichever book had it. */
+export function forgetLink(link: string) {
+  commit(books.map((b) => (b.link === link ? { ...b, link: undefined } : b)));
+}
+
 /** A page-sized picture the book's web view can show: it can't read files from app storage itself. */
 export async function loadPreview(bookId: string, mediaId: string): Promise<string> {
   const m = findMedia(bookId, mediaId);

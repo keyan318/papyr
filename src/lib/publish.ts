@@ -5,15 +5,15 @@ import { server } from '@/lib/account';
 import { makeEdition, type Edition } from '@/lib/edition';
 import type { Book, Media, Page } from '@/lib/model';
 import { BUCKET, pictureName, readShared, videoName } from '@/lib/shared';
-import { linkBook, pictureToShare, videoToShare } from '@/lib/store';
+import { forgetLink, linkBook, pictureToShare, videoToShare } from '@/lib/store';
 
 const OFFLINE = 'Papyr couldn’t connect. Check your internet and try again.';
 const NOT_YOURS = 'This journal was shared from another account. Log in with that one to change its link.';
 
 function check(error: { message: string } | null) {
   if (!error) return;
-  console.warn('Sharing failed', error.message);
-  throw new Error(/network|fetch/i.test(error.message) ? OFFLINE : 'Something went wrong while sharing. Try again in a moment.');
+  console.warn('The server refused', error.message);
+  throw new Error(/network|fetch/i.test(error.message) ? OFFLINE : 'Something went wrong. Try again in a moment.');
 }
 
 /** The address a friend opens. While developing it is this computer's, which only works on the same Wi-Fi. */
@@ -90,6 +90,23 @@ export async function unpublishBook(bookId: string, link: string) {
     check((await server().from('editions').delete().eq('id', link)).error);
   }
   linkBook(bookId, undefined);
+}
+
+/**
+ * Deletes the account and everything it put online. Journals on this phone are kept.
+ * Shared files go first: the server refuses to delete an account that still owns any. If it stops halfway, it can be run again.
+ */
+export async function deleteAccount() {
+  const { data, error } = await server().from('editions').select('id');
+  check(error);
+  for (const { id } of data ?? []) {
+    await removeFiles(id, await filesOf(id));
+    check((await server().from('editions').delete().eq('id', id)).error);
+    forgetLink(id);
+  }
+  check((await server().rpc('delete_account')).error);
+  // The account is already gone, so all that's left is to forget the session here.
+  await server().auth.signOut({ scope: 'local' }).catch(() => {});
 }
 
 /** Hands a link to the phone's share sheet. */
