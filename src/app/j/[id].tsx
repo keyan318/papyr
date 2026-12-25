@@ -12,17 +12,21 @@ import { MediaViewer } from '@/components/media-viewer';
 import { paper } from '@/lib/colors';
 import type { Edition } from '@/lib/edition';
 import type { Media } from '@/lib/model';
+import { CARD, cardVersion } from '@/lib/card-info';
 import { fileUrl, pictureName, readShared, videoName } from '@/lib/shared';
 
-/** What a chat shows under the link. Search engines are asked to stay out. */
-export const generateMetadata: GenerateMetadataFunction = async (_request, params) => {
+/** What a chat shows under the link: the journal's cover, its title and who wrote it. Search engines are asked to stay out. */
+export const generateMetadata: GenerateMetadataFunction = async (request, params) => {
   const link = String(params.id);
   const edition = await readShared(link).catch(() => null);
   const robots = { index: false, follow: false };
   if (!edition) return { title: 'Papyr', robots };
-  const description = edition.author ? `A journal by ${edition.author}. Tap to open it.` : 'A journal made with Papyr. Tap to open it.';
-  const photo = edition.cover?.photo && fileUrl(link, pictureName(edition.cover.photo.id));
-  return { title: edition.title, description, robots, openGraph: { title: edition.title, description, siteName: 'Papyr', ...(photo && { images: photo }) } };
+  const { title, author } = edition;
+  const description = author ? `A journal by ${author}. Tap to open it.` : 'A journal made with Papyr. Tap to open it.';
+  // Chats only follow whole addresses.
+  const site = process.env.EXPO_PUBLIC_SITE_URL || (request ? new URL(request.url).origin : '');
+  const images = { url: `${site}/card/${link}?v=${cardVersion(edition)}`, ...CARD, type: 'image/jpeg', alt: `The cover of ${title}` };
+  return { title, description, robots, openGraph: { title, description, siteName: 'Papyr', type: 'article', url: `${site}/j/${link}`, images: [images] }, twitter: { card: 'summary_large_image', title, description, images: [images.url] } };
 };
 
 /** To the front page, by a full load: the root layout decides once, on arrival, whether someone is only visiting. */
