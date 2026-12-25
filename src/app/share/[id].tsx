@@ -7,6 +7,7 @@ import { BookCover } from '@/components/library/book-cover';
 import { Body, Button, Field, Heading, Subhead } from '@/components/library/ui';
 import { useAccount } from '@/lib/account';
 import { fonts, ink, muted, paper, rule } from '@/lib/colors';
+import { drawCover, sendCover, sendsCover } from '@/lib/cover-picture';
 import { Alert, device } from '@/lib/device';
 import { makeEdition, previewEdition } from '@/lib/edition';
 import { isBlank, type Page } from '@/lib/model';
@@ -31,7 +32,7 @@ export default function ShareScreen() {
   const [kept, setKept] = useState<string[]>([]);
   const [author, setAuthor] = useState(book?.cover?.byline || reader.name);
   const [busy, setBusy] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'cover' | 'link' | ''>('');
   const account = useAccount();
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -54,8 +55,17 @@ export default function ShareScreen() {
     if (!account) return router.push('/sign-in');
     attempt('Preparing…', 'Could not share the journal', async () => {
       const link = await publishBook(book, chosen.map(({ page }) => page), author.trim(), (done, total) => setBusy(`Sending ${done + 1} of ${total}…`));
-      setCopied(await sendLink(link, book.title));
+      setCopied((await sendLink(link, book.title)) ? 'link' : '');
     });
+  };
+  const way = sendsCover();
+  const cover = async () => {
+    if (!book) return;
+    try {
+      setCopied((await sendCover(drawCover(book), book.title)) ? 'cover' : '');
+    } catch (e) {
+      Alert.alert('Could not send the cover', e instanceof Error ? e.message : String(e));
+    }
   };
   const sharePdf = () => book && attempt('Preparing…', 'Could not make the PDF', () => shareBook(book, chosen.map(({ page }) => page), author.trim()));
   const stop = () =>
@@ -93,8 +103,10 @@ export default function ShareScreen() {
                 {linkUrl(book.link)}
               </Text>
               <Body>Friends see the copy you last shared. Share it again to bring in what you’ve written since.</Body>
+              {way && <Body>Some chats, like Messenger, may show only the address. Send the cover first, then the link.</Body>}
               <View style={styles.stop}>
-                {Platform.OS === 'web' && <Button kind="quiet" label={copied ? 'Copied. Paste it in a message' : 'Copy link'} onPress={async () => setCopied(await sendLink(book.link!, book.title))} />}
+                {way && <Button kind="quiet" label={copied === 'cover' ? 'Cover copied. Paste it in a message' : way === 'share' ? 'Send the cover' : 'Copy the cover'} onPress={cover} />}
+                {Platform.OS === 'web' && <Button kind="quiet" label={copied === 'link' ? 'Link copied. Paste it in a message' : 'Copy the link'} onPress={async () => setCopied((await sendLink(book.link!, book.title)) ? 'link' : '')} />}
                 <Button kind="danger" label="Stop sharing" disabled={!!busy} onPress={stop} />
               </View>
             </View>
