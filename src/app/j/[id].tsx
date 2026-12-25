@@ -15,19 +15,20 @@ import type { Media } from '@/lib/model';
 import { cardOf } from '@/lib/card';
 import { fileUrl, pictureName, readShared, videoName } from '@/lib/shared';
 
+/** Written out, because chats only follow whole addresses, and the server knows itself by another name than the one people visit. */
+const SITE = process.env.EXPO_PUBLIC_SITE_URL || 'https://papyr.expo.app';
+
 /** What a chat shows under the link: the journal's cover, its title and who wrote it. Search engines are asked to stay out. */
-export const generateMetadata: GenerateMetadataFunction = async (request, params) => {
+export const generateMetadata: GenerateMetadataFunction = async (_request, params) => {
   const link = String(params.id);
   const edition = await readShared(link).catch(() => null);
   const robots = { index: false, follow: false };
   if (!edition) return { title: 'Papyr', robots };
   const { title, author } = edition;
   const description = author ? `A journal by ${author}. Tap to open it.` : 'A journal made with Papyr. Tap to open it.';
-  // Chats only follow whole addresses.
-  const site = process.env.EXPO_PUBLIC_SITE_URL || (request ? new URL(request.url).origin : '');
   const own = edition.cover?.photo;
-  const picture = cardOf(edition, site, own && fileUrl(link, pictureName(own.id)));
-  return { title, description, robots, openGraph: { title, description, siteName: 'Papyr', type: 'article', url: `${site}/j/${link}`, images: [picture] }, twitter: { card: 'summary_large_image', title, description, images: [picture.url] } };
+  const picture = cardOf(edition, SITE, own && fileUrl(link, pictureName(own.id)));
+  return { title, description, robots, openGraph: { title, description, siteName: 'Papyr', type: 'article', url: `${SITE}/j/${link}`, images: [picture] }, twitter: { card: 'summary_large_image', title, description, images: [picture.url] } };
 };
 
 /** To the front page, by a full load: the root layout decides once, on arrival, whether someone is only visiting. */
