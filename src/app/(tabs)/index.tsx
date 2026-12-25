@@ -3,9 +3,12 @@ import type { GenerateMetadataFunction } from 'expo-router/server';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { BookCover } from '@/components/library/book-cover';
+import { Dashboard } from '@/components/library/dashboard';
 import { GuideRow } from '@/components/library/guide-row';
 import { Ledge } from '@/components/library/ledge';
 import { MarcusWelcome } from '@/components/library/marcus-welcome';
+import { ownBooks, OwnRow } from '@/components/library/own-row';
+import { ReadPdf } from '@/components/library/read-pdf';
 import { PlaceRow } from '@/components/library/place-card';
 import { Body, Button, Subhead } from '@/components/library/ui';
 import { fonts, ink, muted, paper } from '@/lib/colors';
@@ -13,11 +16,12 @@ import { GUIDES } from '@/lib/guided';
 import { isBlank, pageCount, type Book } from '@/lib/model';
 import { suggestGuides } from '@/lib/onboarding';
 import { useBooks, useBooksLoaded, useFirstVisit, useReader } from '@/lib/store';
+import { useWide } from '@/lib/wide';
 
 /** What the website's front page says about itself. */
 export const generateMetadata: GenerateMetadataFunction = async () => {
-  const title = 'Papyr: keep a journal on your phone';
-  const description = 'Make journals with real covers, write in them with your photos and videos, and share the ones you choose. Free for Android.';
+  const title = 'Papyr: a journal that opens like a real book';
+  const description = 'Make journals with real covers, write in them with your photos and videos, and share the ones you choose. Free on iPhone, Android and your computer.';
   return { title, description, openGraph: { title, description, siteName: 'Papyr' } };
 };
 
@@ -36,16 +40,19 @@ export default function HomeScreen() {
   const reader = useReader();
   const { answers } = reader;
   const { width } = useWindowDimensions();
+  const { wide } = useWide();
 
   if (first) return <Redirect href="/welcome" />;
 
   // What they told Marcus decides which journals stand first.
   const suited = answers?.mind ? suggestGuides(answers, GUIDES.length) : GUIDES;
+  if (wide) return loaded ? <Dashboard books={books} reader={reader} guides={suited} /> : null;
   const recent = [...books].sort((a, b) => b.createdAt - a.createdAt).slice(0, RECENT);
   const [newest, ...others] = recent;
   const rows = Array.from({ length: Math.ceil(others.length / ACROSS) }, (_, i) => others.slice(i * ACROSS, (i + 1) * ACROSS));
   const room = Math.min(width, 640) - 40;
   const small = (room - 22 * (ACROSS - 1)) / ACROSS;
+  const own = ownBooks(books);
   const lastPage = newest?.pages.findLast((p) => !isBlank(p));
 
   return (
@@ -113,6 +120,16 @@ export default function HomeScreen() {
         </View>
       )}
 
+      {own.length > 0 && (
+        <>
+          <View style={[styles.head, styles.guided]}>
+            <Subhead>My journals</Subhead>
+            <Body>The ones you made yourself.</Body>
+          </View>
+          <OwnRow books={own} width={small} />
+        </>
+      )}
+
       <View style={[styles.head, styles.guided]}>
         <Subhead>Guided journals</Subhead>
         <Body>Journals with the questions already printed. You bring the answers and the photos.</Body>
@@ -127,6 +144,10 @@ export default function HomeScreen() {
         <Body>Take a journal somewhere, and write it there.</Body>
       </View>
       <PlaceRow />
+
+      <View style={[styles.head, styles.guided]}>
+        <ReadPdf reading={reader.reading} />
+      </View>
     </ScrollView>
   );
 }

@@ -5,14 +5,14 @@ import { StyleSheet, View } from 'react-native';
 import { ink } from '@/lib/colors';
 
 /** The front edge of a shelf, with the shadow it throws on whatever is below. */
-export function Ledge({ children }: { children?: ReactNode }) {
+export function Ledge({ children, last }: { children?: ReactNode; /** Nothing is below it to be shaded. */ last?: boolean }) {
   return (
     <View style={styles.wrap}>
       <View style={[styles.ledge, !children && styles.thin]}>
         <View style={styles.lip} />
         {children}
       </View>
-      <LinearGradient pointerEvents="none" colors={['rgba(30,42,86,0.2)', 'rgba(30,42,86,0)']} style={styles.shadow} />
+      {!last && <LinearGradient pointerEvents="none" colors={['rgba(30,42,86,0.2)', 'rgba(30,42,86,0)']} style={styles.shadow} />}
     </View>
   );
 }

@@ -299,7 +299,7 @@ export const sound = {
       });
     }),
 
-  /** Answers dealt onto the page, one below the other, in time with story.css. */
+  /** Answers dealt onto the page, one below the other, in time with questions.css. */
   deal: (count: number) =>
     now((s) => {
       for (let i = 0; i < count; i++) play(s, voice(s, 'flick'), { at: { across: i % 2 ? 0.6 : -0.6, up: 0.4 - i * 0.28, far: 0.9 }, gain: 0.28, after: 0.34 + i * 0.07, rate: about(1 - i * 0.05) });

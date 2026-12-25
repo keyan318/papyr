@@ -1,4 +1,5 @@
 /** Reading a journal someone shared by link. Needs no account, and runs on the web server too. */
+import { cleanEdition } from './clean';
 import type { Edition } from './edition';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -14,5 +15,5 @@ export async function readShared(link: string): Promise<Edition | null> {
   if (!url || !key || !/^[0-9a-f]{32}$/.test(link)) return null;
   const res = await fetch(`${url}/rest/v1/rpc/read_edition`, { method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify({ link }) });
   if (!res.ok) throw new Error(`Could not fetch the journal (${res.status})`);
-  return res.json();
+  return cleanEdition(await res.json());
 }

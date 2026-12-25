@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/library/book-cover';
 import { Body, Button, Chip, Subhead } from '@/components/library/ui';
 import { paper } from '@/lib/colors';
+import { Alert } from '@/lib/device';
 import { unpublishBook } from '@/lib/publish';
 import { deleteBook, moveBook, useBook, useShelves } from '@/lib/store';
 

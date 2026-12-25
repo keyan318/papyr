@@ -10,6 +10,8 @@ import { useChime } from '@/components/onboarding/feel';
 import { CREAM, Mark } from '@/components/onboarding/leaf-opening';
 import { continueWithGoogle, finishLink, forgotPassword, logIn, signUp } from '@/lib/account';
 import { fonts } from '@/lib/colors';
+import { device } from '@/lib/device';
+import { useWide } from '@/lib/wide';
 
 export const GOLD = '#EDB63C';
 export const SOFT = '#D5DBEE';
@@ -22,15 +24,18 @@ type Props = {
   /** A line of welcome under the title. */
   line: string;
   onDone: () => void;
-  onSkip: () => void;
+  /** Leaves without signing in. Left out on the first visit, which needs an account. */
+  onBack?: () => void;
 };
 
 /** Things arrive one after another, from the top down. */
 const rise = (turn: number) => FadeInDown.duration(620).delay(90 * turn).easing(Easing.bezier(0.22, 0.8, 0.24, 1));
 
-/** The logo, a welcome, and the ways in: Google, email, or not yet. */
-export function SignIn({ screen, line, onDone, onSkip }: Props) {
+/** The logo, a welcome, and the ways in: Google or email. */
+export function SignIn({ screen, line, onDone, onBack }: Props) {
   const insets = useSafeAreaInsets();
+  const { wide } = useWide();
+  const together = wide && { justifyContent: 'center' as const };
   const [step, setStep] = useState<Step>('choose');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -47,7 +52,7 @@ export function SignIn({ screen, line, onDone, onSkip }: Props) {
     onDone();
   };
   useEffect(() => {
-    if (!code || (Platform.OS === 'web' && window.opener)) return;
+    if (!code) return;
     finishLink(code).then(leave, (e: Error) => setProblem(e.message));
     // Only the code matters; the rest is the same screen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -99,8 +104,9 @@ export function SignIn({ screen, line, onDone, onSkip }: Props) {
 
   if (step === 'choose') {
     return (
-      <ScrollView contentContainerStyle={[styles.page, edges]} bounces={false}>
-        <View style={styles.top}>
+      <ScrollView contentContainerStyle={[styles.page, edges, together]} bounces={false}>
+        {onBack && <Back onPress={onBack} />}
+        <View style={[styles.top, wide && styles.close]}>
           <Animated.View entering={FadeIn.duration(900)}>
             <Mark size={132} />
           </Animated.View>
@@ -109,8 +115,9 @@ export function SignIn({ screen, line, onDone, onSkip }: Props) {
           </Animated.View>
           <Animated.View entering={rise(3)}>
             <Text accessibilityRole="header" style={[styles.title, styles.centred]}>
-              This place is yours
+              “Paper has more patience than people.”
             </Text>
+            <Text style={[styles.text, styles.centred, styles.by]}>Anne Frank</Text>
             <Text style={[styles.text, styles.centred]}>{line}</Text>
           </Animated.View>
         </View>
@@ -120,7 +127,6 @@ export function SignIn({ screen, line, onDone, onSkip }: Props) {
           <Press label="Sign up with email" kind="line" onPress={() => go('sign-up')} />
           <View style={styles.row}>
             <Link label="Log in" onPress={() => go('log-in')} />
-            <Link label="Not now" onPress={onSkip} />
           </View>
         </Animated.View>
       </ScrollView>
@@ -137,30 +143,26 @@ export function SignIn({ screen, line, onDone, onSkip }: Props) {
           </Text>
           <Text style={[styles.text, styles.centred]}>
             {sentFor === 'forgot'
-              ? `If ${email.trim()} has an account, a link to choose a new password is on its way. Open it on this phone.`
-              : `We sent a link to ${email.trim()}. Open it on this phone to finish signing up.`}
+              ? `If ${email.trim()} has an account, a link to choose a new password is on its way. Open it on this ${device}.`
+              : `We sent a link to ${email.trim()}. Open it on this ${device} to finish signing up.`}
           </Text>
         </Animated.View>
         <View style={styles.ways}>
-          {sentFor === 'forgot' ? <Press label="Back to log in" kind="gold" onPress={() => go('log-in')} /> : <Press label="Open my library" kind="gold" onPress={onSkip} />}
+          {sentFor === 'forgot' ? <Press label="Back to log in" kind="gold" onPress={() => go('log-in')} /> : <Press label={screen === 'welcome' && Platform.OS === 'web' ? 'Continue' : 'Open my library'} kind="gold" onPress={onDone} />}
         </View>
       </View>
     );
   }
 
   const words = {
-    'sign-up': { title: 'Create your account', text: 'Your journals stay on this phone for now.', action: 'Create account' },
+    'sign-up': { title: 'Create your account', text: `Your journals stay on this ${device} for now.`, action: 'Create account' },
     'log-in': { title: 'Welcome back', text: 'Log in with the email you signed up with.', action: 'Log in' },
     forgot: { title: 'Choose a new password', text: 'We’ll email you a link to set one.', action: 'Send the link' },
   }[step];
   return (
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={[styles.page, edges]} keyboardShouldPersistTaps="handled" bounces={false}>
-        <Pressable onPress={() => go(step === 'forgot' ? 'log-in' : 'choose')} accessibilityRole="button" accessibilityLabel="Back" style={styles.back}>
-          <Svg width={20} height={20} viewBox="0 0 20 20">
-            <Path d="M12 4L6 10L12 16" stroke={CREAM} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          </Svg>
-        </Pressable>
+      <ScrollView contentContainerStyle={[styles.page, edges, together]} keyboardShouldPersistTaps="handled" bounces={false}>
+        <Back onPress={() => go(step === 'forgot' ? 'log-in' : 'choose')} />
         <Animated.View key={step} entering={rise(0)} style={styles.form}>
           <View>
             <Text accessibilityRole="header" style={styles.title}>
@@ -238,6 +240,14 @@ const Link = ({ label, onPress }: { label: string; onPress: () => void }) => (
   </Pressable>
 );
 
+const Back = ({ onPress }: { onPress: () => void }) => (
+  <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Back" style={styles.back}>
+    <Svg width={20} height={20} viewBox="0 0 20 20">
+      <Path d="M12 4L6 10L12 16" stroke={CREAM} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  </Pressable>
+);
+
 /** Google's own mark, in the colours its guidelines ask for. */
 const GoogleG = () => (
   <Svg width={20} height={20} viewBox="0 0 48 48">
@@ -252,10 +262,12 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   page: { flexGrow: 1, width: '100%', maxWidth: 440, alignSelf: 'center', paddingHorizontal: 28 },
   top: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 24 },
+  close: { flexGrow: 0 },
   wordmark: { width: 170, height: 68, marginBottom: 28 },
   title: { fontFamily: fonts.serifDisplay, fontSize: 24, lineHeight: 30, color: CREAM, marginBottom: 6 },
   text: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: SOFT },
   centred: { textAlign: 'center', maxWidth: 290, alignSelf: 'center' },
+  by: { fontFamily: fonts.sansMedium, color: CREAM, marginBottom: 16 },
   spaced: { marginTop: 24 },
   ways: { gap: 12 },
   row: { flexDirection: 'row', justifyContent: 'center', gap: 24 },

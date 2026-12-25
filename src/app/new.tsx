@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CoverDesigner } from '@/components/library/cover-designer';
 import { Button, Chip, Subhead } from '@/components/library/ui';
 import { paper } from '@/lib/colors';
 import { PAINTINGS, PLAIN } from '@/lib/covers';
+import { Alert } from '@/lib/device';
 import type { Dressed } from '@/lib/model';
 import { createBook, useBooks, useReader, useShelves } from '@/lib/store';
 
@@ -30,7 +31,7 @@ export default function NewBookScreen() {
       router.replace({ pathname: '/book/[id]', params: { id: await createBook(look, shelfId, place) } });
     } catch (e) {
       setBusy(false);
-      Alert.alert('Could not make the journal', String(e));
+      Alert.alert('Could not make the journal', e instanceof Error ? e.message : String(e));
     }
   };
 

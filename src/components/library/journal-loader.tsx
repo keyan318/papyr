@@ -16,7 +16,7 @@ const MOST = 10000;
 const FULL = 1100;
 
 /** Covers a journal while it loads: Papyr's leaves, open as far as the journal has loaded (0 to 1), over its name. */
-export function JournalLoader({ progress, place }: { progress: number; place?: Place }) {
+export function JournalLoader({ progress, place, label = 'Opening your journal' }: { progress: number; place?: Place; label?: string }) {
   const tint = place?.dark ? '#FFFFFF' : ink;
   const [late, setLate] = useState(false);
   const [open, setOpen] = useState(false);
@@ -45,7 +45,7 @@ export function JournalLoader({ progress, place }: { progress: number; place?: P
       style={[styles.cover, place && { backgroundColor: place.sky }]}
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel="Opening your journal"
+      accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(target * 100) }}>
       <LeafProgress progress={shown} size={128} color={tint} />
       <Image source={require('@/assets/images/papyr-wordmark.png')} tintColor={tint} contentFit="contain" style={styles.name} />

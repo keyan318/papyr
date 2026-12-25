@@ -14,6 +14,7 @@ import { forgetMetrics, rulePage } from '@/components/book/rules';
 import { usePageTurn } from '@/components/book/use-page-turn';
 import { lookOf } from '@/lib/covers';
 import type { Edition } from '@/lib/edition';
+import { LEAVES, STALK } from '@/lib/papyr-mark';
 import { creditsOf, longDate } from '@/lib/print';
 
 type Props = {
@@ -22,6 +23,8 @@ type Props = {
   openMedia: (mediaId: string) => Promise<void>;
   /** Shown only when there's somewhere to go back to. */
   close?: () => Promise<void>;
+  /** Takes the reader to Papyr, to start a journal of their own. */
+  begin: () => Promise<void>;
   /** Told how much of the journal has loaded, 0 to 1. */
   progress: (amount: number) => Promise<void>;
   dom?: DOMProps;
@@ -187,9 +190,17 @@ export default function ReaderDom(props: Props) {
             <p className="bk-end-title">{edition.title}</p>
             {edition.author && <p>{edition.author}</p>}
             {edition.finishedAt && <p>Finished {longDate(edition.finishedAt)}</p>}
-            <button type="button" onClick={() => goTo(0, 900)}>
-              Close the journal
-            </button>
+            <div className="bk-invite">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <path d={LEAVES.join('') + STALK} fill="currentColor" />
+              </svg>
+              <button type="button" className="bk-begin" onClick={() => props.begin()}>
+                Write your own
+              </button>
+              <button type="button" className="bk-again" onClick={() => goTo(0, 900)}>
+                Close the journal
+              </button>
+            </div>
           </div>
           <span className="bk-sheen" />
         </div>

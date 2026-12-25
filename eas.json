@@ -10,6 +10,19 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "ios": {
+      "environment": "production",
+      "autoIncrement": true
+    },
+    "ios-simulator": {
+      "environment": "production",
+      "ios": {
+        "simulator": true
+      }
     }
+  },
+  "submit": {
+    "ios": {}
   }
 }

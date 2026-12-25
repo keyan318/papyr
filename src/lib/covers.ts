@@ -45,6 +45,7 @@ export const GUIDE_ART: Record<string, GuideArt> = {
   'quiet-mind': { image: require('@/assets/covers/guides/quiet-mind.jpg'), cloth: '#0A0A0B', ink: '#E9E9E7', portrait: 'Portrait by Elias Bizannes, CC BY-SA 2.0, cropped and in black and white' },
   'lifes-task': { image: require('@/assets/covers/guides/lifes-task.jpg'), cloth: '#0C0B09', ink: '#C9AC3F' },
   'anti-vision': { image: require('@/assets/covers/guides/anti-vision.jpg'), cloth: '#050505', ink: white },
+  marcus: { image: require('@/assets/covers/guides/marcus.jpg'), cloth: '#123F42', ink: '#F4F1E8' },
   'feels-good': { image: require('@/assets/covers/guides/feels-good.jpg'), cloth: '#1F9D6B', ink: '#0F1430' },
 };
 

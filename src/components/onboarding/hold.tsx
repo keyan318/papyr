@@ -28,7 +28,7 @@ type HoldOptions = {
 
 /**
  * A press that fills up while the finger stays down. The amount is written to `--fill` on the element, never to React,
- * so nothing renders while it moves; story.css drains it again when the finger lifts.
+ * so nothing renders while it moves; questions.css drains it again when the finger lifts.
  */
 function useHold({ kind, ms, stops, onStop, onFull, onLetGo, resume }: HoldOptions) {
   const now = useRef<{ el: HTMLElement; pointer: number; end: (lifted: boolean) => void }>(undefined);
@@ -165,6 +165,8 @@ export function HoldRow({ label, chosen, many, turn, reader, onChoose, onRemove,
       }}
       onClick={(e) => {
         if (chosen && many && (!landed.current || e.detail === 0)) return onRemove({ x: e.clientX, y: e.clientY });
+        // Pressing the answer they gave before keeps it.
+        if (chosen && !many) return onChoose({ x: e.clientX, y: e.clientY });
         // The keyboard has no finger to hold down.
         const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
         if (e.detail === 0 && !chosen) onChoose({ x: left + width / 2, y: top + height / 2 });

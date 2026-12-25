@@ -7,7 +7,7 @@ import { fonts, ink, sheet } from '@/lib/colors';
 import { creditOf, guideTitle, type Guide } from '@/lib/guided';
 
 /** Guided journals faced out along one ledge, with the subject's name card if there is one. */
-export function GuideRow({ guides, name }: { guides: Guide[]; name?: string }) {
+export function GuideRow({ guides, name, last }: { guides: Guide[]; name?: string; /** On a card of its own. */ last?: boolean }) {
   return (
     <View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
@@ -21,7 +21,7 @@ export function GuideRow({ guides, name }: { guides: Guide[]; name?: string }) {
           );
         })}
       </ScrollView>
-      <Ledge>
+      <Ledge last={last}>
         {name && (
           <View style={styles.card}>
             <Text accessibilityRole="header" style={styles.name}>

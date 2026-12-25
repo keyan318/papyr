@@ -8,11 +8,13 @@ import { fonts, ink, muted, paper, rule } from '@/lib/colors';
 import { GUIDE_ART } from '@/lib/covers';
 import { guideById, guideTitle, questionCount } from '@/lib/guided';
 import { createGuidedBook, useBooks } from '@/lib/store';
+import { useWide } from '@/lib/wide';
 
 /** A look inside a guided journal before starting it. */
 export default function GuideScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
+  const { wide } = useWide();
   const guide = guideById(id);
   const started = useBooks().find((b) => b.guideId === id);
 
@@ -24,7 +26,7 @@ export default function GuideScreen() {
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 4 }]}>
+    <View style={[styles.screen, { paddingTop: wide ? 14 : insets.top + 4 }]}>
       <View style={styles.bar}>
         <Button kind="quiet" label="Back" onPress={leave} />
         {guide && <Button label={started ? 'Start a new copy' : 'Start this journal'} onPress={start} />}

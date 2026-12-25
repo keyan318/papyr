@@ -9,16 +9,17 @@ import { Body, Button, Heading } from '@/components/library/ui';
 import { fonts, ink, muted, paper, sheet } from '@/lib/colors';
 import type { Book } from '@/lib/model';
 import { useBooks, useBooksLoaded, useShelves } from '@/lib/store';
+import { useWide } from '@/lib/wide';
 
 const count = (n: number) => (n === 1 ? '1 journal' : `${n} journals`);
 
 /** One bay of the bookcase: books on a ledge, with a name card slotted into its front edge. */
-function Bay({ name, books, level, onEdit }: { name: string; books: Book[]; level: number; onEdit?: () => void }) {
+function Bay({ name, books, level, onEdit, basis }: { name: string; books: Book[]; level: number; onEdit?: () => void; /** On a wide page each bay is a card this wide. */ basis?: number }) {
   const [out, setOut] = useState<string | null>(null);
   // Higher bays are drawn over lower ones, so each ledge shades the bay beneath it.
   return (
-    <View style={{ zIndex: 100 - level }}>
-      <LinearGradient colors={['#B7C7D5', '#C6D4DF']} style={styles.back}>
+    <View style={basis ? [styles.bay, { flexBasis: basis }] : { zIndex: 100 - level }}>
+      <LinearGradient colors={['#B7C7D5', '#C6D4DF']} style={!basis && styles.back}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.books}>
           {books.map((b) => (
             <Spine
@@ -38,7 +39,7 @@ function Bay({ name, books, level, onEdit }: { name: string; books: Book[]; leve
           )}
         </ScrollView>
       </LinearGradient>
-      <Ledge>
+      <Ledge last={!!basis}>
         <View style={styles.card}>
           <Text accessibilityRole="header" style={styles.name} numberOfLines={1}>
             {name}
@@ -59,10 +60,12 @@ export default function ShelfScreen() {
   const books = useBooks();
   const shelves = useShelves();
   const loaded = useBooksLoaded();
+  const { wide, room, beside, edge } = useWide();
+  const basis = wide ? (beside ? (room - 14) / 2 : room) : undefined;
   const loose = books.filter((b) => !shelves.some((s) => s.id === b.shelfId));
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingTop: 8, paddingBottom: 48 }}>
+    <ScrollView style={styles.screen} contentContainerStyle={wide ? [styles.wide, { paddingHorizontal: edge - 20 }] : { paddingTop: 8, paddingBottom: 48 }}>
       <View style={styles.head}>
         <Heading>Shelves</Heading>
         <Button label="New shelf" onPress={() => router.push({ pathname: '/shelves/[id]', params: { id: 'new' } })} />
@@ -72,11 +75,11 @@ export default function ShelfScreen() {
           <Body>Give each subject its own shelf, like travel, family or recipes, and stand the journals that belong there on it.</Body>
         </View>
       )}
-      <View style={styles.case}>
+      <View style={wide ? styles.bays : styles.case}>
         {shelves.map((s, i) => (
-          <Bay key={s.id} level={i} name={s.name} books={books.filter((b) => b.shelfId === s.id)} onEdit={() => router.push({ pathname: '/shelves/[id]', params: { id: s.id } })} />
+          <Bay key={s.id} basis={basis} level={i} name={s.name} books={books.filter((b) => b.shelfId === s.id)} onEdit={() => router.push({ pathname: '/shelves/[id]', params: { id: s.id } })} />
         ))}
-        {loose.length > 0 && <Bay name={shelves.length ? 'Not on a shelf yet' : 'All journals'} books={loose} level={shelves.length} />}
+        {loose.length > 0 && <Bay basis={basis} name={shelves.length ? 'Not on a shelf yet' : 'All journals'} books={loose} level={shelves.length} />}
       </View>
     </ScrollView>
   );
@@ -87,6 +90,9 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   intro: { paddingHorizontal: 20, paddingTop: 10 },
   case: { marginTop: 36 },
+  wide: { paddingTop: 26, paddingBottom: 36, width: '100%', maxWidth: 1312, alignSelf: 'center' },
+  bays: { marginTop: 22, marginHorizontal: 20, flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  bay: { flexGrow: 1, flexShrink: 1, minWidth: 0, borderRadius: 24, overflow: 'hidden', backgroundColor: '#C6D4DF' },
   back: { marginTop: -18 },
   books: { height: TALLEST + 40, minWidth: '100%', paddingHorizontal: 20, alignItems: 'flex-end', gap: 3 },
   empty: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 4 },

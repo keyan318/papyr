@@ -2,8 +2,9 @@ import { useSyncExternalStore } from 'react';
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
+import { browserPreview, closeUp, dropBrowserFile, keepBrowserFile, loadLibrary, makeBackup, onSavedElsewhere, readBackup, saveLibrary, stash } from '@/lib/browser-store';
 import { GUIDE_ART } from '@/lib/covers';
-import { guideById, guidePages, guideTitle } from '@/lib/guided';
+import { guideById, guidePages, guideTitle, questionNodes } from '@/lib/guided';
 import { migrate, newPage, uid, withBlankEnd } from '@/lib/migrate';
 import { isBlank, mediaIds, ratioOf, type Book, type DocNode, type Dressed, type Media, type Page, type Placed, type Reader, type Shelf } from '@/lib/model';
 import type { Answers } from '@/lib/onboarding';
@@ -35,10 +36,38 @@ function emit() {
 
 let saving: Promise<void> = Promise.resolve();
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** Set while the page is on its way out: there may not be time to wait for a pause in the typing. */
+let leaving = false;
+/** True while the last changes haven't been written. Only browsers run out of room in the ordinary way of things. */
+let unsaved = false;
+
+function saveToBrowser() {
+  clearTimeout(timer);
+  timer = undefined;
+  saving = saving
+    .then(() => saveLibrary({ books, shelves, reader }))
+    .then(
+      () => false,
+      (e) => {
+        console.warn('Could not save books', e);
+        return true;
+      },
+    )
+    .then((failed) => {
+      if (failed === unsaved) return;
+      unsaved = failed;
+      emit();
+    });
+}
+
 /** Debounced so typing doesn't rewrite the file on every keystroke. */
 function persist() {
-  if (web) return;
   clearTimeout(timer);
+  if (web) {
+    if (leaving) stash({ books, shelves, reader });
+    timer = setTimeout(saveToBrowser, 400);
+    return;
+  }
   timer = setTimeout(() => {
     const json = JSON.stringify({ books, shelves, reader });
     saving = saving.then(async () => {
@@ -77,19 +106,70 @@ function tidyMedia(list: Book[]): Book[] {
   }));
 }
 
+/** Books another tab has changed, counted, so an open one knows to be drawn afresh. */
+const replacements = new Map<string, number>();
+
+let watching = false;
+function watchBrowser() {
+  if (watching) return;
+  watching = true;
+  const stashNow = () => stash({ books, shelves, reader });
+  // The journal sends its last words on `pagehide` too, so this is listening first. Papyr also sends that event itself when a journal is closed.
+  window.addEventListener(
+    'pagehide',
+    (e) => {
+      if (!e.isTrusted) return;
+      leaving = true;
+      stashNow();
+      closeUp();
+    },
+    true,
+  );
+  // Brought back by the Back button just as it was left, with an old library in hand.
+  window.addEventListener('pageshow', (e) => e.persisted && window.location.reload());
+  // A phone may close a hidden page without another word.
+  document.addEventListener('visibilitychange', () => {
+    leaving = document.visibilityState === 'hidden';
+    if (leaving) stashNow();
+  });
+  onSavedElsewhere(
+    () => ({ books, shelves, reader }),
+    (library, replaced) => {
+      books = library.books;
+      shelves = library.shelves;
+      if (library.reader) reader = library.reader;
+      replaced.forEach((id) => replacements.set(id, (replacements.get(id) ?? 0) + 1));
+      emit();
+    },
+  );
+}
+
 export async function loadBooks() {
+  if (web) {
+    try {
+      const saved = await loadLibrary();
+      books = saved.books;
+      shelves = saved.shelves;
+      if (saved.reader) reader = saved.reader;
+      watchBrowser();
+    } catch (e) {
+      console.warn('Could not load books', e);
+      unsaved = true;
+    }
+    loaded = true;
+    emit();
+    return;
+  }
   try {
-    if (!web) {
-      const f = dataFile();
-      if (f.exists) {
-        const saved = JSON.parse(await f.text());
-        // Earlier builds saved a bare list of books.
-        const list = Array.isArray(saved) ? saved : saved.books;
-        books = tidyMedia(migrate(list));
-        shelves = saved.shelves ?? [];
-        const first = books.reduce((t, b) => Math.min(t, b.createdAt || t), Date.now());
-        reader = { ...reader, since: first, ...saved.reader };
-      }
+    const f = dataFile();
+    if (f.exists) {
+      const saved = JSON.parse(await f.text());
+      // Earlier builds saved a bare list of books.
+      const list = Array.isArray(saved) ? saved : saved.books;
+      books = tidyMedia(migrate(list));
+      shelves = saved.shelves ?? [];
+      const first = books.reduce((t, b) => Math.min(t, b.createdAt || t), Date.now());
+      reader = { ...reader, since: first, ...saved.reader };
     }
   } catch (e) {
     console.warn('Could not load books', e);
@@ -113,9 +193,13 @@ const BEFORE = { books, shelves, reader };
 export const useBooks = () => useSyncExternalStore(subscribe, () => books, () => BEFORE.books);
 export const useBooksLoaded = () => useSyncExternalStore(subscribe, () => loaded, () => false);
 export const useBook = (id: string) => useBooks().find((b) => b.id === id);
+/** Changes whenever another tab has written in this book. */
+export const useReplaced = (id: string) => useSyncExternalStore(subscribe, () => replacements.get(id) ?? 0, () => 0);
+export const useUnsaved = () => useSyncExternalStore(subscribe, () => unsaved, () => false);
 
 export const useShelves = () => useSyncExternalStore(subscribe, () => shelves, () => BEFORE.shelves);
 export const useReader = () => useSyncExternalStore(subscribe, () => reader, () => BEFORE.reader);
+export const currentReader = () => reader;
 export const soundsOn = () => reader.sounds;
 /** Nobody has been welcomed here and nothing has been made, so this is someone new. */
 export const useFirstVisit = () => {
@@ -157,8 +241,11 @@ async function keepFile(a: PickedMedia): Promise<Media> {
   const kind = a.type === 'video' ? 'video' : 'photo';
   const id = uid();
   let uri = a.uri;
-  // The browser preview has no app storage, so files there last only for the session.
-  if (!web) {
+  if (web) {
+    // A picture the browser can't draw would be an empty frame for ever.
+    if (!a.width || !a.height) throw new Error(kind === 'video' ? 'This browser can’t play that video. Try an MP4.' : 'This browser can’t show that photo. Try a JPEG or PNG.');
+    uri = await keepBrowserFile(id, a.uri);
+  } else {
     const dir = mediaDir();
     if (!dir.exists) dir.create();
     const src = new File(a.uri);
@@ -207,11 +294,22 @@ export function createGuidedBook(guideId: string): string | null {
   return id;
 }
 
-/** Ends the first visit, with the journal they chose standing ready. A copy they already have isn't made twice. */
-export function finishWelcome(answers: Answers, guideId?: string) {
-  updateReader({ welcomedAt: Date.now(), answers });
-  if (guideId && !books.some((b) => b.guideId === guideId)) createGuidedBook(guideId);
+/**
+ * Turns Marcus's journal to a page with this question on it, starting the journal the first time.
+ * A question that was left unanswered gives up its page to the next one, so none are left lying empty.
+ */
+export function askMarcus(question: { text: string; by: string }): { id: string; page: number } {
+  const book: Book = books.find((b) => b.guideId === 'marcus') ?? { id: uid(), title: 'Marcus’s journal', cloth: GUIDE_ART.marcus.cloth, ink: GUIDE_ART.marcus.ink, createdAt: Date.now(), pages: [], guideId: 'marcus' };
+  const last = book.pages.at(-1);
+  const written = last && isBlank(last) ? book.pages.slice(0, -1) : book.pages;
+  const page: Page = { ...newPage(), doc: { type: 'doc', content: questionNodes(question.text, 6, question.by) } };
+  const next = { ...book, pages: [...written, page] };
+  commit(books.includes(book) ? books.map((b) => (b === book ? next : b)) : [next, ...books]);
+  return { id: book.id, page: next.pages.length };
 }
+
+/** Ends the first visit, and keeps what they told Marcus. */
+export const finishWelcome = (answers: Answers) => updateReader({ welcomedAt: Date.now(), answers });
 
 function mapPage(bookId: string, pageId: string, fn: (p: Page) => Page) {
   commit(
@@ -253,13 +351,14 @@ async function preparePreview(m: Media): Promise<File> {
 }
 
 const LARGEST = 50 * 1024 * 1024;
+const TOO_BIG = 'A video in this journal is over 50 MB, which is too big for a link. Untick its page, or use a shorter video.';
 const VIDEO_TYPES: Record<string, string> = { webm: 'video/webm', '3gp': 'video/3gpp' };
 
 /** The page-sized copy of a picture, which carries none of the original's hidden details, such as where it was taken. */
 export async function pictureToShare(bookId: string, mediaId: string) {
   const m = findMedia(bookId, mediaId);
   if (!m) throw new Error('A picture in this journal is missing. Take it off its page and try again.');
-  const body = web ? await (await fetch(await makePreview(m))).arrayBuffer() : await (await preparePreview(m)).arrayBuffer();
+  const body = web ? await (await fetch(await browserPreview(m))).arrayBuffer() : await (await preparePreview(m)).arrayBuffer();
   return { body, type: 'image/jpeg' };
 }
 
@@ -268,9 +367,14 @@ export function videoToShare(bookId: string, mediaId: string) {
   const m = findMedia(bookId, mediaId);
   if (!m) throw new Error('A video in this journal is missing. Take it off its page and try again.');
   const file = web ? null : new File(m.uri);
-  if (file && file.size > LARGEST) throw new Error('A video in this journal is over 50 MB, which is too big for a link. Untick its page, or use a shorter video.');
+  if (file && file.size > LARGEST) throw new Error(TOO_BIG);
   const type = VIDEO_TYPES[m.uri.split('.').pop()?.toLowerCase() ?? ''] ?? 'video/mp4';
-  return async () => ({ body: await (file ?? (await fetch(m.uri))).arrayBuffer(), type });
+  return async () => {
+    if (file) return { body: await file.arrayBuffer(), type };
+    const blob = await (await fetch(m.uri)).blob();
+    if (blob.size > LARGEST) throw new Error(TOO_BIG);
+    return { body: await blob.arrayBuffer(), type: Object.values(VIDEO_TYPES).find((t) => blob.type.startsWith(t)) ?? 'video/mp4' };
+  };
 }
 
 /** Remembers the link a book is shared at, or forgets it. */
@@ -287,12 +391,12 @@ export function forgetLink(link: string) {
 export async function loadPreview(bookId: string, mediaId: string): Promise<string> {
   const m = findMedia(bookId, mediaId);
   if (!m) return '';
-  if (web) return m.kind === 'photo' ? m.uri : '';
   try {
+    if (web) return await browserPreview(m);
     return `data:image/jpeg;base64,${await (await preparePreview(m)).base64()}`;
   } catch (e) {
     console.warn('Could not prepare a picture', e);
-    return '';
+    return web && m.kind === 'photo' ? m.uri : '';
   }
 }
 
@@ -313,10 +417,22 @@ export function deleteBook(bookId: string) {
 }
 
 function deleteMedia(m: Media) {
-  if (web) return;
+  if (web) return dropBrowserFile(m.id);
   for (const f of [new File(m.uri), previewFile(m.id)]) {
     try {
       if (f.exists) f.delete();
     } catch {}
   }
+}
+
+/** Everything in one file, to keep somewhere safe or to carry to another device. Browsers only. */
+export const backUp = () => makeBackup({ books, shelves, reader });
+
+/** Brings a backup in beside what's here, and says how many journals came. */
+export async function restore(file: globalThis.File): Promise<number> {
+  const { library, added } = await readBackup(file, { books, shelves, reader });
+  shelves = library.shelves;
+  if (library.reader) reader = library.reader;
+  commit(library.books);
+  return added;
 }

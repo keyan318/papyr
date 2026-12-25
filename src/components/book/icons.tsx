@@ -20,6 +20,7 @@ const shapes = {
   expand: [["path",{"d":"M15 3h6v6"}],["path",{"d":"m21 3-7 7"}],["path",{"d":"m3 21 7-7"}],["path",{"d":"M9 21H3v-6"}]],
   chevron: [["path",{"d":"m6 9 6 6 6-6"}]],
   back: [["path",{"d":"m15 18-6-6 6-6"}]],
+  next: [["path",{"d":"m9 18 6-6-6-6"}]],
   alignLeft: [["path",{"d":"M21 5H3"}],["path",{"d":"M15 12H3"}],["path",{"d":"M17 19H3"}]],
   alignCenter: [["path",{"d":"M21 5H3"}],["path",{"d":"M17 12H7"}],["path",{"d":"M19 19H5"}]],
   alignRight: [["path",{"d":"M21 5H3"}],["path",{"d":"M21 12H9"}],["path",{"d":"M21 19H7"}]],

@@ -43,7 +43,7 @@
   .pl-scene, .pl-layer { animation: none; }
 }
 
-/* The desk, once it's somewhere: tools lie on slips of the place's own paper, and the book leaves room for the view. */
+/* The desk, once it's somewhere: tools lie on slips of the place's own paper. */
 .bk-desk.is-placed > :not(.pl-scene) { position: relative; }
 .is-placed .bk-top { height: 48px; padding: 0 8px; }
 .bk-desk.is-placed .bk-close, .is-placed .bk-actions { min-height: 42px; background: var(--sheet); border-radius: 21px; }
@@ -55,7 +55,3 @@
 .bk-desk.is-placed .bk-tool[aria-pressed='true'], .bk-desk.is-placed .bk-tool:active { background: color-mix(in srgb, var(--navy) 13%, transparent); }
 .is-placed .bk-count { width: fit-content; margin: 6px auto; padding: 10px 18px; border-radius: 21px; background: var(--sheet); }
 .is-placed .bk-title::placeholder, .is-placed .bk-prose p.is-editor-empty:first-child::before { color: #666b7c; }
-/* With the keyboard up there's no room to spare, and the page takes it all. */
-@container (min-height: 480px) {
-  .is-placed .bk-book { align-self: end; margin-bottom: 14px; height: min(67cqh, min(100cqw - 36px, 460px) * 1.6); }
-}

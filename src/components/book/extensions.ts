@@ -25,7 +25,8 @@ const LineSpacing = Extension.create({
           spacing: {
             default: null,
             parseHTML: (el) => parseFloat(el.style.lineHeight) || null,
-            renderHTML: (a) => (a.spacing ? { style: `line-height: ${a.spacing}` } : {}),
+            // Only ever a number: this is written straight into the page's style.
+            renderHTML: (a) => (Number(a.spacing) > 0 ? { style: `line-height: ${Number(a.spacing)}` } : {}),
           },
         },
       },

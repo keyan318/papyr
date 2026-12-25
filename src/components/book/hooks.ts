@@ -48,15 +48,19 @@ export function useProgress(progress: (amount: number) => Promise<void>, laidOut
   }, [laidOut]);
 }
 
-/** Holds the web view still around the book. */
+/** Holds the page still around the book. */
 export function useSteadyViewport() {
   useEffect(() => {
-    if (!IS_DOM) return;
     // Stops iOS zooming in on small text when it's tapped, and scrolling the whole book under the keyboard.
     const meta = document.querySelector('meta[name=viewport]') ?? document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'viewport' }));
-    meta.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no');
+    const before = meta.getAttribute('content');
+    // On the website the page goes on to show other screens, so only the zooming on a tap is stopped, and it's put back afterwards.
+    meta.setAttribute('content', IS_DOM ? 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' : 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover');
     const pin = () => window.scrollTo(0, 0);
     window.addEventListener('scroll', pin);
-    return () => window.removeEventListener('scroll', pin);
+    return () => {
+      window.removeEventListener('scroll', pin);
+      if (before) meta.setAttribute('content', before);
+    };
   }, []);
 }

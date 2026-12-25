@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BookDom from '@/components/book/book-dom';
@@ -10,9 +10,12 @@ import { FOUND, JournalLoader } from '@/components/library/journal-loader';
 import { MediaViewer } from '@/components/media-viewer';
 import { useAmbience } from '@/lib/ambience';
 import { fonts, ink, paper } from '@/lib/colors';
+import { Alert } from '@/lib/device';
 import type { Media, Placed } from '@/lib/model';
 import { placeById } from '@/lib/places';
-import { addMedia, findMedia, loadPreview, savePage, useBook, useBooksLoaded, useShelves } from '@/lib/store';
+import { addMedia, findMedia, loadPreview, savePage, useBook, useBooksLoaded, useReplaced, useShelves } from '@/lib/store';
+
+const web = Platform.OS === 'web';
 
 /** Whether the keyboard is up, from the moment it starts to move where the phone says so. */
 function useKeyboardUp() {
@@ -26,13 +29,16 @@ function useKeyboardUp() {
 }
 
 export default function BookScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, page } = useLocalSearchParams<{ id: string; page?: string }>();
   const book = useBook(id);
   const loaded = useBooksLoaded();
   const topic = useShelves().find((s) => s.id === book?.shelfId)?.name;
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const keyboardUp = useKeyboardUp();
+  // In a browser the window itself gets shorter.
+  const typing = useKeyboardUp();
+  const keyboardUp = web ? height < window.innerHeight - 100 : typing;
+  const replaced = useReplaced(id);
   const place = placeById(book?.place);
   const [open, setOpen] = useState<Media | null>(null);
   const [progress, setProgress] = useState(0);
@@ -57,19 +63,20 @@ export default function BookScreen() {
     try {
       return await addMedia(id, pageId, res.assets);
     } catch (e) {
-      Alert.alert('Could not add that', String(e));
+      Alert.alert('Could not add that', e instanceof Error ? e.message : String(e));
       return [];
     }
   };
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={[styles.screen, place && { backgroundColor: place.sky }]}>
+    <KeyboardAvoidingView behavior="padding" style={[styles.screen, web && { flex: undefined, height }, place && { backgroundColor: place.sky }]}>
       {place && <StatusBar style={place.dark ? 'light' : 'dark'} />}
       {book ? (
         <BookDom
-          key={book.id}
+          key={`${book.id}-${replaced}`}
           book={book}
           topic={topic}
+          openAt={Number(page) || undefined}
           savePage={async (pageId, change) => savePage(book.id, pageId, change)}
           pickMedia={pickMedia}
           loadPreview={(mediaId) => loadPreview(book.id, mediaId)}

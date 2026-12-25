@@ -99,7 +99,8 @@ export function creditsOf(book: Dressed): string[] {
   const painting = PAINTINGS.find((p) => p.id === book.cover?.art);
   return [
     guide?.original && `Questions from ${guide.source}`,
-    guide && !guide.original && `The questions were written by Papyr from ideas shared by ${guide.author}, who hasn’t written or endorsed this journal.`,
+    guide?.id === 'marcus' && 'The questions were written by Papyr from the Meditations of Marcus Aurelius.',
+    guide && guide.id !== 'marcus' && !guide.original && `The questions were written by Papyr from ideas shared by ${guide.author}, who hasn’t written or endorsed this journal.`,
     guide && !book.cover && GUIDE_ART[guide.id].portrait && `${GUIDE_ART[guide.id].portrait}.`,
     painting && `Cover: ${painting.title}, ${painting.artist}, ${painting.year}. The Met, public domain.`,
     'Made with Papyr.',

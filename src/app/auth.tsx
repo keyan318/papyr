@@ -69,7 +69,7 @@ export default function AuthScreen() {
           <Text accessibilityRole="header" style={styles.title}>
             This link didn’t work
           </Text>
-          <Text style={styles.text}>{reset ? 'It may have expired, or been opened on another phone. Ask for a new one from the log in screen.' : 'Your email may already be confirmed. Try logging in.'}</Text>
+          <Text style={styles.text}>{reset ? 'It may have expired, or been opened on another device. Ask for a new one from the log in screen.' : 'Your email may already be confirmed. Try logging in.'}</Text>
           <Press label="Go to log in" kind="gold" onPress={() => router.replace('/sign-in')} />
         </View>
       )}

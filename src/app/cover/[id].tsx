@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CoverDesigner } from '@/components/library/cover-designer';
 import { Body, Button } from '@/components/library/ui';
 import { paper } from '@/lib/colors';
+import { Alert } from '@/lib/device';
 import type { Dressed } from '@/lib/model';
 import { redesignBook, useBook } from '@/lib/store';
 
@@ -26,7 +27,7 @@ export default function CoverScreen() {
       leave();
     } catch (e) {
       setBusy(false);
-      Alert.alert('Could not save the cover', String(e));
+      Alert.alert('Could not save the cover', e instanceof Error ? e.message : String(e));
     }
   };
 

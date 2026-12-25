@@ -1,8 +1,8 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import type { GenerateMetadataFunction } from 'expo-router/server';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ReaderDom from '@/components/book/reader-dom';
@@ -24,6 +24,9 @@ export const generateMetadata: GenerateMetadataFunction = async (_request, param
   const photo = edition.cover?.photo && fileUrl(link, pictureName(edition.cover.photo.id));
   return { title: edition.title, description, robots, openGraph: { title: edition.title, description, siteName: 'Papyr', ...(photo && { images: photo }) } };
 };
+
+/** To the front page, by a full load: the root layout decides once, on arrival, whether someone is only visiting. */
+const begin = async () => (Platform.OS === 'web' ? window.location.assign('/') : router.replace('/'));
 
 /** A journal someone shared, opened from its link by anyone, in any browser. */
 export default function SharedScreen() {
@@ -59,6 +62,7 @@ export default function SharedScreen() {
           edition={edition}
           loadPreview={async (mediaId) => fileUrl(id, pictureName(mediaId))}
           openMedia={show}
+          begin={begin}
           progress={async (amount) => setProgress((p) => Math.max(p, amount))}
           dom={{ style: styles.web, scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: 'never' }}
         />

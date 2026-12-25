@@ -62,18 +62,27 @@ export type Dressed = Pick<Book, 'title' | 'cloth' | 'ink' | 'guideId' | 'cover'
 /** A shelf gathers books on one subject. A book stands on one shelf at a time. */
 export type Shelf = { id: string; name: string; createdAt: number };
 
+/** How far they've read in a PDF. The PDF itself is never kept. `uri` is where Android can find it again. */
+export type Reading = { name: string; size: number; uri?: string; page: number; pages: number };
+
 /** Kept on this device only; there is no account behind it. */
 export type Reader = {
   name: string;
+  /** As YYYY-MM-DD. The website asks on the first visit; the app has it in the profile. */
+  birthday?: string;
   since: number;
   sounds: boolean;
-  /** When they finished Marcus's story, and what they told him. */
+  /** When they finished the welcome, and what they told Marcus. */
   welcomedAt?: number;
   answers?: Answers;
-  /** Off once they've silenced the story's music. */
+  /** Off once they've silenced the welcome's music. */
   music?: boolean;
   /** Off once they've silenced the places they write in. */
   ambience?: boolean;
+  /** Whether they've folded the menu on a wide screen down to its icons. */
+  slimMenu?: boolean;
+  /** Their place in each PDF they've read, latest first. */
+  reading?: Reading[];
 };
 
 /** What the editor needs to know to set a newly picked file into the page. */

@@ -10,6 +10,7 @@ import { Body, Button } from '@/components/library/ui';
 import { MediaViewer } from '@/components/media-viewer';
 import { paper } from '@/lib/colors';
 import { PAINTINGS } from '@/lib/covers';
+import { Alert } from '@/lib/device';
 import { editionInPreview } from '@/lib/edition';
 import type { Media } from '@/lib/model';
 import { SAMPLE } from '@/lib/sample-edition';
@@ -40,6 +41,7 @@ export default function ReadScreen() {
           edition={edition}
           loadPreview={load}
           openMedia={show}
+          begin={async () => Alert.alert('This is for your friend', 'On their copy, this button opens Papyr so they can start a journal of their own.')}
           progress={async (amount) => setProgress((p) => Math.max(p, amount))}
           close={sample ? undefined : async () => leave()}
           dom={{ style: styles.web, scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: 'never' }}

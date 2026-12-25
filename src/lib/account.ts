@@ -11,9 +11,6 @@ import { sessionStorage } from '@/lib/session-storage';
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-// Lets the browser window that Google opens close itself. Does nothing on a phone.
-WebBrowser.maybeCompleteAuthSession();
-
 const client: SupabaseClient | null =
   url && key
     ? createClient(url, key, { auth: { storage: sessionStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, flowType: 'pkce' } })
@@ -65,7 +62,7 @@ function explain(error: { code?: string; name?: string; message: string }): Erro
 export function server(): SupabaseClient {
   if (client) return client;
   console.warn('Sign-in needs EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY. Run: npx eas-cli@latest integrations:supabase:connect');
-  throw new Error('Sign-in isn’t set up yet. You can carry on without an account.');
+  throw new Error('Sign-in isn’t set up yet.');
 }
 
 /**
@@ -89,10 +86,15 @@ export async function logIn(email: string, password: string) {
   if (error) throw explain(error);
 }
 
-/** Opens Google and comes back to `screen`. Resolves to false when they closed it. */
+/** Opens Google and comes back to `screen`. Resolves to false when they closed it. A browser leaves the page instead, and `screen` picks up the code when it opens again. */
 export async function continueWithGoogle(screen: 'welcome' | 'sign-in'): Promise<boolean> {
   const auth = server().auth;
   const redirectTo = linkTo(screen);
+  if (Platform.OS === 'web') {
+    const { error } = await auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
+    if (error) throw explain(error);
+    return false;
+  }
   const { data, error } = await auth.signInWithOAuth({ provider: 'google', options: { redirectTo, skipBrowserRedirect: true } });
   if (error) throw explain(error);
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);

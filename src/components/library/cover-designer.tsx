@@ -1,13 +1,15 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/library/book-cover';
 import { Body, Chip, Field, Subhead } from '@/components/library/ui';
-import { fonts, ink, muted, sheet } from '@/lib/colors';
+import { fonts, ink, muted } from '@/lib/colors';
 import { FACES, GUIDE_ART, LAYOUTS, PAINTINGS, PLAIN } from '@/lib/covers';
+import { Alert } from '@/lib/device';
+import { useWide } from '@/lib/wide';
 import type { Cover, Dressed } from '@/lib/model';
 import { COVERS } from '@/lib/store';
 
@@ -24,6 +26,10 @@ export function CoverDesigner({ look, onChange, children }: Props) {
   const original = !!guide && !look.cover;
   const cover = look.cover ?? PLAIN;
   const painting = PAINTINGS.find((p) => p.id === cover.art);
+  const { wide } = useWide();
+  const { width, height } = useWindowDimensions();
+  // Beside the choices, the cover is as large as its half of the window allows.
+  const size = wide ? Math.round(Math.min(340, width * 0.27, Math.max(200, (height - 200) / 1.45))) : 160;
   const pictured = !!painting || !!cover.photo;
 
   const set = (change: Partial<Cover>) => onChange({ ...look, cover: { ...cover, ...change } });
@@ -39,22 +45,22 @@ export function CoverDesigner({ look, onChange, children }: Props) {
   };
   const usePhoto = () => {
     if (photo && !cover.photo) set({ art: undefined, photo });
-    else pickPhoto().catch((e) => Alert.alert('Could not use that photo', String(e)));
+    else pickPhoto().catch((e) => Alert.alert('Could not use that photo', e instanceof Error ? e.message : String(e)));
   };
 
   const swatches = [...(painting ? [{ cloth: painting.cloth, ink: painting.ink, name: 'Matched to the painting' }] : []), ...COVERS.map((c, i) => ({ ...c, name: NAMES[i] }))];
 
   return (
-    <>
-      <View style={styles.stand}>
-        <BookCover book={look} width={160} onTitle={original ? undefined : (title) => onChange({ ...look, title })} />
+    <View style={[styles.all, wide && styles.split]}>
+      <View style={[styles.stand, wide && styles.beside]}>
+        <BookCover book={look} width={size} onTitle={original ? undefined : (title) => onChange({ ...look, title })} />
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={wide && styles.card} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
         <View style={styles.group}>
           <View style={styles.inset}>
             <Subhead>Picture</Subhead>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.pictures}>
+          <ScrollView horizontal={!wide} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.pictures, wide && styles.wrap]}>
             {guide && <Option label="Original" on={original} onPress={() => onChange({ ...look, cover: undefined })} image={guide.image} />}
             <Option label={cover.photo ? 'Change photo' : 'Your photo'} on={!original && !!cover.photo} onPress={usePhoto} image={photo && { uri: photo.uri }} />
             {PAINTINGS.map((p) => (
@@ -110,7 +116,7 @@ export function CoverDesigner({ look, onChange, children }: Props) {
         )}
         {children}
       </ScrollView>
-    </>
+    </View>
   );
 }
 
@@ -120,7 +126,7 @@ function Option({ label, name, on, onPress, image, colour }: OptionProps) {
   return (
     <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={name ?? label} style={styles.option}>
       <View style={[styles.ring, on && styles.ringOn]}>
-        <View style={[styles.picture, { backgroundColor: colour ?? sheet }]}>
+        <View style={[styles.picture, { backgroundColor: colour ?? '#DCE4EC' }]}>
           {image ? <Image source={image} contentFit="cover" accessible={false} style={StyleSheet.absoluteFill} /> : !colour && <Text style={styles.plus}>+</Text>}
         </View>
       </View>
@@ -133,6 +139,11 @@ function Option({ label, name, on, onPress, image, colour }: OptionProps) {
 
 const styles = StyleSheet.create({
   stand: { alignItems: 'center', paddingTop: 4, paddingBottom: 16 },
+  all: { flex: 1, minHeight: 0 },
+  split: { flexDirection: 'row', width: '100%', maxWidth: 1240, alignSelf: 'center', paddingHorizontal: 24, paddingBottom: 24, gap: 24 },
+  beside: { flex: 1, minWidth: 0, justifyContent: 'center', paddingBottom: 40 },
+  card: { width: '60%', flexGrow: 0, flexShrink: 0, borderRadius: 24, backgroundColor: '#FBFCFC', paddingTop: 12 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10 },
   content: { gap: 28, paddingTop: 12 },
   group: { alignSelf: 'stretch', gap: 10 },
   inset: { paddingHorizontal: 20 },

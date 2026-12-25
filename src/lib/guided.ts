@@ -5,6 +5,7 @@
  * author has shared in books, podcasts and videos, so it is credited as "Inspired by", never "by".
  * No native imports here: the book's web view uses this file too.
  */
+import { MEDITATIONS } from './meditations';
 import type { Book, DocNode } from './model';
 
 export const TOPICS = ['Reflection', 'Health', 'Wealth', 'Relationships', 'Mental health', 'Purpose'] as const;
@@ -684,7 +685,19 @@ export const GUIDES: Guide[] = [
   },
 ];
 
-export const guideById = (id?: string) => GUIDES.find((g) => g.id === id);
+/** Marcus's own journal. It isn't offered with the others: it begins with the first question of his that's answered, and grows a page at a time. */
+const MARCUS: Guide = {
+  id: 'marcus',
+  title: 'Marcus’s journal',
+  author: 'Marcus Aurelius',
+  topic: 'Reflection',
+  about: 'Questions from the notebook a Roman emperor kept for himself.',
+  source: 'Marcus Aurelius, Meditations',
+  sections: [],
+  more: MEDITATIONS.map((q) => q.text),
+};
+
+export const guideById = (id?: string) => (id === MARCUS.id ? MARCUS : GUIDES.find((g) => g.id === id));
 export const creditOf = (g?: Guide) => (g ? (g.original ? g.author : `Inspired by ${g.author}`) : undefined);
 export const questionCount = (g: Guide) => g.sections.reduce((n, s) => n + s.pages.flat().length, 0);
 
@@ -723,6 +736,10 @@ export function questionsIn(node: DocNode | null | undefined): string[] {
  */
 export function nextQuestion(book: Book, topic: string | undefined, asked: Set<string>): { text: string; by?: string } | null {
   const own = guideById(book.guideId);
+  if (own === MARCUS) {
+    const left = MEDITATIONS.filter((q) => !asked.has(q.text));
+    return left[Math.floor(Math.random() * left.length)] ?? null;
+  }
   const subject = (topic ?? own?.topic)?.toLowerCase();
   const pools = [GUIDES.filter((g) => g === own), GUIDES.filter((g) => g.topic.toLowerCase() === subject), GUIDES];
   for (const pool of pools) {

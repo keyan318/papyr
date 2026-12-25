@@ -2,11 +2,18 @@
   "expo": {
     "name": "papyr",
     "slug": "papyr",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "papyr",
     "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.keyan318.papyr",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      }
+    },
     "android": {
       "package": "com.keyan318.papyr",
       "adaptiveIcon": {
@@ -21,7 +28,7 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      ["expo-router", { "asyncRoutes": { "web": false } }],
+      ["expo-router", { "asyncRoutes": { "web": false }, "sitemap": false }],
       [
         "expo-splash-screen",
         {

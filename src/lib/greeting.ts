@@ -2,10 +2,22 @@ import { isBlank, type Book } from '@/lib/model';
 
 const DAY = 24 * 60 * 60 * 1000;
 
+/** A birthday as YYYY-MM-DD from what was typed, or nothing if there was never such a day. */
+export function birthdayFrom(day: string, month: string, year: string, now: Date): string | undefined {
+  if (![day, month, year].every((t) => /^\d+$/.test(t))) return undefined;
+  const [d, m, y] = [day, month, year].map(Number);
+  const date = new Date(y, m - 1, d);
+  if (y < 1900 || date > now || date.getMonth() !== m - 1 || date.getDate() !== d) return undefined;
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
 /** What Marcus says at the door: the time of day, then one line that depends on how the writing is going. */
-export function greeting(books: Book[], { name, welcomedAt }: { name: string; welcomedAt?: number }, now: number): { hello: string; line: string } {
+export function greeting(books: Book[], { name, birthday, welcomedAt }: { name: string; birthday?: string; welcomedAt?: number }, now: number): { hello: string; line: string } {
   const hour = new Date(now).getHours();
-  const time = hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 18 ? 'Good afternoon' : 'Good evening';
+  const [, month, day] = (birthday ?? '').split('-').map(Number);
+  const today = new Date(now);
+  const theirs = today.getMonth() + 1 === month && today.getDate() === day;
+  const time = theirs ? 'Happy birthday' : hour >= 5 && hour < 12 ? 'Good morning' : hour >= 12 && hour < 18 ? 'Good afternoon' : 'Good evening';
   const hello = name.trim() ? `${time}, ${name.trim()}` : time;
   const pages = books.flatMap((b) => b.pages).filter((p) => !isBlank(p));
   const last = pages.reduce((t, p) => Math.max(t, p.createdAt), 0);

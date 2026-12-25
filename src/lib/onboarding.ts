@@ -1,4 +1,4 @@
-/** What Marcus asks a new reader, and what the answers lead to. No native imports: the story's web view uses this too. */
+/** What Marcus asks a new reader, and what the answers lead to. No native imports: the welcome's web view uses this too. */
 import { GUIDES, guideById, type Guide } from './guided';
 
 export type QuestionId = 'mind' | 'past' | 'stop' | 'when' | 'much' | 'sure';

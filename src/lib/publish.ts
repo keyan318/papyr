@@ -8,11 +8,14 @@ import { BUCKET, pictureName, readShared, videoName } from '@/lib/shared';
 import { forgetLink, linkBook, pictureToShare, videoToShare } from '@/lib/store';
 
 const OFFLINE = 'Papyr couldn’t connect. Check your internet and try again.';
+const FULL = 'This account has shared as much as it can hold. Stop sharing a journal you no longer need, then try again.';
 const NOT_YOURS = 'This journal was shared from another account. Log in with that one to change its link.';
 
 function check(error: { message: string } | null) {
   if (!error) return;
   console.warn('The server refused', error.message);
+  // The server's own limits; see supabase/migrations/20261226010000_sharing_limits.sql.
+  if (/sharing_limit|row-level security/i.test(error.message)) throw new Error(FULL);
   throw new Error(/network|fetch/i.test(error.message) ? OFFLINE : 'Something went wrong. Try again in a moment.');
 }
 
@@ -109,9 +112,10 @@ export async function deleteAccount() {
   await server().auth.signOut({ scope: 'local' }).catch(() => {});
 }
 
-/** Hands a link to the phone's share sheet. */
-export async function sendLink(link: string, title: string) {
+/** Hands a link to the phone's share sheet. A browser copies it, and answers whether it could: some only allow that straight after a tap. */
+export async function sendLink(link: string, title: string): Promise<boolean> {
   const url = linkUrl(link);
-  if (Platform.OS === 'web') return navigator.clipboard.writeText(url);
+  if (Platform.OS === 'web') return navigator.clipboard.writeText(url).then(() => true, () => false);
   await Share.share(Platform.OS === 'ios' ? { url } : { message: url, title }, { dialogTitle: `Share ${title}` });
+  return true;
 }

@@ -40,12 +40,18 @@ async function typeset(book: Book, pages: Page[], author: string) {
 /** Makes a PDF of the chosen pages and hands it to the phone's share sheet. */
 export async function shareBook(book: Book, pages: Page[], author: string) {
   if (web) {
-    // The browser preview has no share sheet: it opens the book in a tab, ready to print or save.
+    // Browsers make PDFs from their own print window, so the book opens in a tab with that on top.
     const tab = window.open('', '_blank');
-    const html = await typeset(book, pages, author);
     if (!tab) throw new Error('Allow pop-ups for this page, then try again.');
-    tab.document.write(html);
+    try {
+      tab.document.write(await typeset(book, pages, author));
+    } catch (e) {
+      tab.close();
+      throw e;
+    }
     tab.document.close();
+    await Promise.all([tab.document.fonts.ready, ...[...tab.document.images].map((i) => i.decode().catch(() => {}))]);
+    tab.print();
     return;
   }
   if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing isn’t available on this device.');

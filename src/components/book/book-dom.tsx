@@ -4,7 +4,7 @@ import './book.css';
 
 import { useEditorState, type Editor } from '@tiptap/react';
 import type { DOMProps } from 'expo/dom';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 import { insertPictures } from '@/components/book/extensions';
 import { CoverFace } from '@/components/book/cover-face';
@@ -25,6 +25,8 @@ type Props = {
   book: Book;
   /** The name of the shelf it stands on, which steers the questions it offers. */
   topic?: string;
+  /** The page to open at, instead of the cover. */
+  openAt?: number;
   savePage: (pageId: string, change: { title?: string; doc?: DocNode }) => Promise<void>;
   pickMedia: (pageId: string, kind: Media['kind']) => Promise<Placed[]>;
   loadPreview: (mediaId: string) => Promise<string>;
@@ -61,12 +63,20 @@ export default function BookDom(props: Props) {
 
   // Leaf 0 is the cover, leaf n is page n.
   const total = book.pages.length + 1;
-  const { at, goTo, stage, hold } = usePageTurn(total);
+  const { at, goTo, stage, hold } = usePageTurn(total, props.openAt);
   const [editor, setEditor] = useState<Editor | null>(null);
 
   useEffect(registerFonts, []);
   useSteadyViewport();
   useProgress(props.progress);
+
+  // Someone sent straight to a question can start typing at once.
+  const waiting = useRef(!!props.openAt);
+  useEffect(() => {
+    if (!editor || !waiting.current) return;
+    waiting.current = false;
+    editor.view.focus();
+  }, [editor]);
 
   const attach = async (kind: Media['kind']) => {
     const page = book.pages[at - 1];

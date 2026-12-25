@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, type TextInputProps } from 'react-native';
+import type { ComponentProps, ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, TextInput } from 'react-native';
 
 import { fonts, ink, muted, sheet } from '@/lib/colors';
 
@@ -21,7 +21,7 @@ export function Chip({ label, on, onPress, font }: { label: string; on?: boolean
   );
 }
 
-export function Field(props: TextInputProps) {
+export function Field(props: ComponentProps<typeof TextInput>) {
   return <TextInput placeholderTextColor="#666D80" {...props} style={[styles.field, props.style]} />;
 }
 

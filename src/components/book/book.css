@@ -27,7 +27,11 @@
 /* The book */
 /* Kept to itself, so the leaves' own order never lifts them over the tools. */
 .bk-stage { isolation: isolate; flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
-.bk-book { position: relative; width: min(100cqw - 36px, 460px); height: min(100cqh - 20px, min(100cqw - 36px, 460px) * 1.6); touch-action: pan-y; }
+.bk-book { --wide: min(100cqw - 36px, 600px); --tall: min(100cqh - 20px, var(--wide) * 1.8); position: relative; width: var(--wide); height: var(--tall); touch-action: pan-y; }
+/* As large as the screen allows, and always taller than it is wide. With the keyboard up there's no room for that, and the page keeps its width. */
+@container (min-height: 480px) {
+  .bk-book { width: min(var(--wide), var(--tall) / 1.4); }
+}
 .bk-board { position: absolute; inset: -4px -9px -6px 0; background: var(--cloth); border-radius: 3px 9px 9px 3px; }
 .bk-block { position: absolute; inset: 1px -5px -2px 4px; border-radius: 0 5px 5px 0; background: linear-gradient(to left, #e9edf2 1px, var(--rule) 1px 2px, #e9edf2 2px 3px, var(--rule) 3px 4px, #e9edf2 4px); }
 .bk-leaf, .bk-front, .bk-back, .bk-shade { position: absolute; inset: 0; }
@@ -48,7 +52,7 @@
 .bk-year { position: absolute; top: 8cqw; left: 0; right: 0; padding-left: 2.4cqw; text-align: center; color: #fff; font-weight: 500; font-size: 8cqw; line-height: 10cqw; letter-spacing: 2.4cqw; }
 .bk-face { position: absolute; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .bk-face.is-plain { inset: 0; padding: 14cqw 10cqw 14cqw 17cqw; justify-content: space-between; }
-.bk-face.is-band { inset: 65% 0 0; padding: 5.5cqw 7cqw 5.5cqw 13cqw; justify-content: space-between; background: var(--cloth); }
+.bk-face.is-band { inset: auto 0 0; min-height: 35%; padding: 5.5cqw 7cqw 5.5cqw 13cqw; justify-content: space-between; background: var(--cloth); }
 .bk-face.is-over { inset: auto 0 0; padding: 30cqw 7cqw 8cqw 13cqw; gap: 3cqw; color: #fff; background: linear-gradient(to bottom, rgb(10 14 32 / 0), rgb(10 14 32 / 0.62) 45%, rgb(10 14 32 / 0.86)); }
 .bk-face.is-plate { top: 20cqw; left: 19cqw; right: 12cqw; padding: 9cqw 6cqw; gap: 4cqw; text-align: center; color: var(--navy); background: var(--sheet); outline: 1px solid var(--navy); outline-offset: -2cqw; }
 .bk-ruled { position: absolute; inset: 4.5cqw 4.5cqw 4.5cqw 11cqw; border: 1px solid; opacity: 0.45; border-radius: 2px; }
@@ -135,6 +139,7 @@
 
 @media (min-width: 700px) {
   .bk-toolbar, .bk-panel { justify-content: safe center; }
+  .bk-toolbar.bk-spread { width: min(100%, 480px); margin: 0 auto; }
 }
 
 /* Reading someone's finished book */
@@ -153,8 +158,40 @@
 .bk-titlepage p { margin: 0; }
 .bk-author { font-family: 'Literata', Georgia, serif; font-size: 18px; }
 .bk-credits { display: grid; gap: 6px; font-size: 12px; line-height: 1.5; color: var(--muted); }
-.bk-backboard { display: grid; place-items: end center; }
-.bk-end { position: relative; z-index: 1; padding: 0 40px 56px; text-align: center; font-size: 15px; line-height: 1.5; }
+.bk-backboard { display: grid; grid-template-rows: 100%; }
+/* Who wrote it at the top, the invitation at the foot. If it can’t all fit, it scrolls. */
+.bk-end { position: relative; z-index: 1; display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; padding: 44px 32px 28px; text-align: center; font-size: 15px; line-height: 1.5; }
+.bk-end::-webkit-scrollbar { display: none; }
 .bk-end p { margin: 0; }
 .bk-desk .bk-end-title { margin-bottom: 6px; font-family: 'Young Serif', Georgia, serif; font-size: 20px; line-height: 1.25; }
-.bk-desk .bk-end button { min-height: 48px; margin-top: 20px; padding: 0 20px; border: 1.5px solid; border-radius: 4px; font-weight: 600; font-size: 16px; }
+.bk-invite { display: flex; flex-direction: column; align-items: center; margin-top: auto; padding-top: 28px; }
+.bk-invite svg { width: 28px; height: 28px; opacity: 0.85; }
+.bk-desk .bk-end button { min-height: 44px; padding: 0 16px; font-weight: 500; font-size: 14px; }
+.bk-desk .bk-end .bk-begin { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.bk-desk .bk-end button:focus-visible { outline-color: var(--stamp); }
+/* A phone on its side has less room to spare. */
+@container (max-height: 440px) {
+  .bk-end { padding-block: 16px 8px; }
+  .bk-invite { padding-top: 8px; }
+  .bk-invite svg { display: none; }
+}
+
+/* Reading a PDF. The book takes the shape of its pages. */
+.bk-book.is-pdf { width: min(100cqw - 36px, (100cqh - 20px) * var(--ratio), 1100px); height: auto; aspect-ratio: var(--ratio); }
+.bk-sheet.is-pdf { padding: 0; background: #fff; }
+.is-pdf > .bk-gutter { width: 28px; opacity: 0.55; }
+.bk-pdf { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.bk-pdf.is-zoomed { overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y; }
+/* Auto margins centre a small page, and leave a large one reachable to its edges. */
+.bk-pdf-page { position: relative; flex: none; margin: auto; }
+.bk-pdf-page canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bk-pdf-words { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; -webkit-user-select: text; user-select: text; }
+.bk-pdf-words :is(span, br) { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0 0; }
+.bk-pdf-words ::selection { background: rgb(47 73 166 / 0.28); }
+.bk-pdf-failed { position: absolute; inset: 45% 24px auto; margin: 0; text-align: center; color: var(--muted); }
+.bk-pdf-error { max-width: 340px; margin: 0; padding: 0 24px; text-align: center; font-size: 17px; line-height: 1.5; }
+.bk-pdf-title { flex: 1; min-width: 0; padding: 0 92px 0 16px; text-align: right; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-pdf-foot { display: flex; align-items: center; gap: 8px; width: min(100%, 640px); margin-inline: auto; padding: 0 10px; }
+.bk-pdf-zoom { position: absolute; z-index: 1; top: calc(var(--top, 0px) + 2px); right: 10px; }
+.bk-pdf-foot input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--navy); }
+.bk-pdf-count { min-width: 76px; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--muted); }

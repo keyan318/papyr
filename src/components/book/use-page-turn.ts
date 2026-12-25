@@ -4,11 +4,12 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), h
 
 /**
  * Turns the leaves of a book, by command or under the finger.
+ * It begins at `start`, or at the cover.
  * `at` is the leaf on top; `pos` is where the turn has got to. Give every drawn leaf to `hold`, and `stage` the element they lie in.
  */
-export function usePageTurn(total: number) {
-  const [at, setAt] = useState(0);
-  const pos = useRef(0);
+export function usePageTurn(total: number, start = 0) {
+  const [at, setAt] = useState(() => clamp(start, 0, total - 1));
+  const pos = useRef(at);
   const frame = useRef(0);
   const leaves = useRef(new Map<number, HTMLDivElement>());
   const stage = useRef<HTMLDivElement>(null);
@@ -56,6 +57,8 @@ export function usePageTurn(total: number) {
     let start: { x: number; y: number; width: number } | null = null;
     let turning = false;
     const down = (e: TouchEvent) => {
+      // A second finger lets go of a page that was on its way over.
+      if (turning) goTo(at, 420);
       turning = false;
       const held = (e.target as Element).closest('[data-no-turn]');
       const t = e.touches[0];
@@ -98,6 +101,32 @@ export function usePageTurn(total: number) {
       el.removeEventListener('touchcancel', up);
     };
   }, [at, goTo, paint, total]);
+
+  // Two fingers sideways on a trackpad turn one page, however long the swipe glides on. Taken here, the browser doesn't leave the book for its own last page.
+  const swipe = useRef({ gone: 0, last: 0, speed: 0, turned: false });
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      if ((e.target as Element).closest('[data-no-turn]')) return;
+      e.preventDefault();
+      const s = swipe.current;
+      const now = performance.now();
+      const speed = Math.abs(e.deltaX);
+      // A glide only slows down, so a pause, a clear push or a change of direction is a new swipe.
+      const fresh = now - s.last > 160 || (s.turned && now - s.last < 160 && speed > s.speed * 1.8 + 8) || (s.gone !== 0 && Math.sign(e.deltaX) !== Math.sign(s.gone));
+      if (fresh) Object.assign(s, { gone: 0, turned: false });
+      s.last = now;
+      s.speed = speed;
+      s.gone += e.deltaX;
+      if (s.turned || Math.abs(s.gone) < 40) return;
+      s.turned = true;
+      goTo(at + Math.sign(s.gone));
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, [at, goTo]);
 
   const hold = useCallback((k: number, el: HTMLDivElement | null) => {
     if (el) leaves.current.set(k, el);

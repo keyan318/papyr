@@ -1,11 +1,10 @@
-import { router } from 'expo-router';
 import { TabTrigger, type TabTriggerSlotProps } from 'expo-router/ui';
 import type { ComponentProps, ComponentType } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 
+import { NewJournal } from '@/components/library/new-journal';
 import { HomeIcon, ProfileIcon, ShelfIcon } from '@/components/library/tab-icons';
 import { fonts, ink, muted, rule, sheet } from '@/lib/colors';
 import { tapFeedback, type SoundName } from '@/lib/sounds';
@@ -44,36 +43,6 @@ function Tab({ label, icon: Icon, sound, isFocused = false, onPress, ref, ...pro
   );
 }
 
-/** A small blank journal standing on the bar; its cover lifts under the finger. */
-function NewJournal() {
-  const pressed = useSharedValue(0);
-  const style = useAnimatedStyle(() => ({
-    transform: [{ perspective: 400 }, { translateY: pressed.get() * -5 }, { rotateY: `${pressed.get() * -22}deg` }],
-  }));
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="New journal"
-      onPressIn={() => pressed.set(withSpring(1, SPRING))}
-      onPressOut={() => pressed.set(withSpring(0, SPRING))}
-      onPress={() => {
-        tapFeedback('create');
-        router.push('/new');
-      }}
-      style={styles.create}>
-      <Animated.View style={[styles.journal, style]}>
-        <View style={styles.pages} />
-        <View style={styles.board}>
-          <View style={styles.hinge} />
-          <Svg width={26} height={26} viewBox="0 0 26 26" stroke={ink} strokeWidth={2.8} strokeLinecap="round">
-            <Path d="M13 5v16M5 13h16" />
-          </Svg>
-        </View>
-      </Animated.View>
-    </Pressable>
-  );
-}
-
 /** Home on the left, a new journal in the middle, then the shelf, with the profile last on the right. */
 export function TabBar() {
   const insets = useSafeAreaInsets();
@@ -85,7 +54,7 @@ export function TabBar() {
             <Tab label="Home" icon={HomeIcon} sound="home" />
           </TabTrigger>
         </View>
-        <NewJournal />
+        <NewJournal style={styles.create} />
         <View style={styles.side}>
           <TabTrigger name="shelf" asChild>
             <Tab label="Shelf" icon={ShelfIcon} sound="shelf" />
@@ -108,8 +77,4 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.sansMedium, fontSize: 12, color: muted },
   labelOn: { fontFamily: fonts.sansBold, color: ink },
   create: { width: 76, alignItems: 'center', marginTop: -30, paddingBottom: 6 },
-  journal: { width: 54, height: 72, transformOrigin: 'left' },
-  pages: { position: 'absolute', left: 3, right: -3, top: 2, bottom: -1, backgroundColor: '#E9EDF2', borderRadius: 3, borderWidth: 1, borderColor: rule },
-  board: { flex: 1, backgroundColor: '#EDB02E', borderRadius: 4, borderTopLeftRadius: 2, borderBottomLeftRadius: 2, alignItems: 'center', justifyContent: 'center', paddingLeft: 7, overflow: 'hidden' },
-  hinge: { position: 'absolute', left: 6, top: 0, bottom: 0, width: 2, backgroundColor: 'rgba(30,42,86,0.28)' },
 });

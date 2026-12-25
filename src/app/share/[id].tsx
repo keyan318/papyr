@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/library/book-cover';
 import { Body, Button, Field, Heading, Subhead } from '@/components/library/ui';
 import { useAccount } from '@/lib/account';
 import { fonts, ink, muted, paper, rule } from '@/lib/colors';
+import { Alert, device } from '@/lib/device';
 import { makeEdition, previewEdition } from '@/lib/edition';
 import { isBlank, type Page } from '@/lib/model';
 import { plainText, written } from '@/lib/print';
@@ -30,6 +31,7 @@ export default function ShareScreen() {
   const [kept, setKept] = useState<string[]>([]);
   const [author, setAuthor] = useState(book?.cover?.byline || reader.name);
   const [busy, setBusy] = useState('');
+  const [copied, setCopied] = useState(false);
   const account = useAccount();
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -52,12 +54,12 @@ export default function ShareScreen() {
     if (!account) return router.push('/sign-in');
     attempt('Preparing…', 'Could not share the journal', async () => {
       const link = await publishBook(book, chosen.map(({ page }) => page), author.trim(), (done, total) => setBusy(`Sending ${done + 1} of ${total}…`));
-      await sendLink(link, book.title);
+      setCopied(await sendLink(link, book.title));
     });
   };
   const sharePdf = () => book && attempt('Preparing…', 'Could not make the PDF', () => shareBook(book, chosen.map(({ page }) => page), author.trim()));
   const stop = () =>
-    Alert.alert('Stop sharing this journal?', 'The link will stop working for everyone who has it. Your journal stays on this phone.', [
+    Alert.alert('Stop sharing this journal?', `The link will stop working for everyone who has it. Your journal stays on this ${device}.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Stop sharing', style: 'destructive', onPress: () => book?.link && attempt('Taking it down…', 'The link is still up', () => unpublishBook(book.id, book.link!)) },
     ]);
@@ -92,6 +94,7 @@ export default function ShareScreen() {
               </Text>
               <Body>Friends see the copy you last shared. Share it again to bring in what you’ve written since.</Body>
               <View style={styles.stop}>
+                {Platform.OS === 'web' && <Button kind="quiet" label={copied ? 'Copied. Paste it in a message' : 'Copy link'} onPress={async () => setCopied(await sendLink(book.link!, book.title))} />}
                 <Button kind="danger" label="Stop sharing" disabled={!!busy} onPress={stop} />
               </View>
             </View>
