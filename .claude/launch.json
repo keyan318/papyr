@@ -1,1 +1,1 @@
-{"version":"0.0.1","configurations":[{"name":"papyr-site","runtimeExecutable":"npx","runtimeArgs":["expo","serve","--port","8099"],"port":8099}]}
+{"version":"0.0.1","configurations":[{"name":"papyr-site","runtimeExecutable":"npx","runtimeArgs":["expo","serve","--port","8099"],"port":8099},{"name":"papyr-landing","runtimeExecutable":"npx","runtimeArgs":["expo","serve",".expo/site","--port","8090"],"port":8090}]}

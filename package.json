@@ -72,7 +72,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --test scripts/security.test.mjs scripts/together.test.mjs scripts/company.test.mjs scripts/carrier.test.mjs scripts/saver.test.mjs"
+    "test": "node --test scripts/security.test.mjs scripts/together.test.mjs scripts/company.test.mjs scripts/carrier.test.mjs scripts/saver.test.mjs scripts/streak.test.mjs scripts/trackers.test.mjs"
   },
   "private": true
 }

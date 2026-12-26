@@ -15,7 +15,7 @@ export function GuideRow({ guides, name, last }: { guides: Guide[]; name?: strin
           const title = guideTitle(g);
           const credit = creditOf(g);
           return (
-            <Pressable key={g.id} onPress={() => router.push({ pathname: '/guided/[id]', params: { id: g.id } })} accessibilityRole="button" accessibilityLabel={`${title}. ${credit}`} style={({ pressed }) => pressed && styles.pressed}>
+            <Pressable key={g.id} onPress={() => router.push({ pathname: '/guided/[id]', params: { id: g.id } })} accessibilityRole="button" accessibilityLabel={credit ? `${title}. ${credit}` : title} style={({ pressed }) => pressed && styles.pressed}>
               <BookCover book={{ title, cloth: '', ink: '', guideId: g.id }} width={136} />
             </Pressable>
           );

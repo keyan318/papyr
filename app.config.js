@@ -39,7 +39,8 @@ function headers() {
     'worker-src': "'self'",
     'manifest-src': "'self'",
     'object-src': "'none'",
-    'frame-src': "'none'",
+    // The song on the front page is played by Spotify's own player. Nothing else may be shown inside Papyr.
+    'frame-src': 'https://open.spotify.com',
     'frame-ancestors': "'none'",
     'base-uri': "'none'",
     'form-action': "'self'",

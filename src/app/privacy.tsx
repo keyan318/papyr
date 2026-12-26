@@ -47,7 +47,7 @@ const PARTS: { title: string; text: string[] }[] = [
   },
   {
     title: 'Who helps us run Papyr',
-    text: ['Supabase stores accounts, saved journals, shared journals and journals written with others. Expo hosts this website, and GitHub hosts the app download. Like most websites, they may log visits, including your IP address. We don’t sell your information.'],
+    text: ['Supabase stores accounts, saved journals, shared journals and journals written with others. Expo hosts this website, and GitHub hosts the app download. Like most websites, they may log visits, including your IP address. The website’s front page has a song from Spotify. When you scroll to it, Spotify’s player loads, and Spotify can see your visit and may use cookies, under its own privacy policy. The rest of Papyr doesn’t use Spotify. We don’t sell your information.'],
   },
   {
     title: 'How to delete your account',

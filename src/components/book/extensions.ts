@@ -11,9 +11,10 @@ import { StarterKit } from '@tiptap/starter-kit';
 import type { XmlFragment } from 'yjs';
 
 import { Carets, type Others } from '@/components/book/others';
-import { Picture } from '@/components/book/picture';
+import { insertPicturesAt, Picture } from '@/components/book/picture';
 import { Prompt } from '@/components/book/prompt';
-import { pictureNode, type Align, type Placed } from '@/lib/model';
+import { Trackers } from '@/components/book/trackers';
+import { type Align, type Placed } from '@/lib/model';
 
 export const DEFAULT_SIZE = 15;
 export const DEFAULT_SPACING = 1.6;
@@ -104,6 +105,7 @@ const kit = (own: { undoRedo?: false }) => [
   SizeFollowsText,
   Picture,
   Prompt,
+  ...Trackers,
 ];
 export const extensions = kit({});
 /** For a page written with others. Undo there takes back only what was written here. */
@@ -114,14 +116,7 @@ export function insertPictures(editor: Editor, items: Placed[]) {
   if (items.length === 0) return;
   const { $from } = editor.state.selection;
   const at = $from.depth > 0 ? $from.before(1) : $from.pos;
-  editor
-    .chain()
-    .insertContentAt(at, items.map(pictureNode))
-    .command(({ tr }) => {
-      if (tr.doc.nodeAt(at)?.type.name === 'picture') tr.setSelection(NodeSelection.create(tr.doc, at));
-      return true;
-    })
-    .run();
+  insertPicturesAt(editor, items, { from: at, to: at });
 }
 
 function selectedPicture(editor: Editor) {

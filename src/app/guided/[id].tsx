@@ -10,6 +10,7 @@ import { GUIDE_ART } from '@/lib/covers';
 import { Alert } from '@/lib/device';
 import { guideById, guideTitle, questionCount } from '@/lib/guided';
 import { linkUrl, sendLink } from '@/lib/publish';
+import { templateById } from '@/lib/templates';
 import { createGuidedBook, useBooks } from '@/lib/store';
 import { useWide } from '@/lib/wide';
 
@@ -19,6 +20,7 @@ export default function GuideScreen() {
   const insets = useSafeAreaInsets();
   const { wide } = useWide();
   const guide = guideById(id);
+  const template = templateById(id);
   const started = useBooks().find((b) => b.guideId === id);
 
   const [copied, setCopied] = useState(false);
@@ -55,12 +57,22 @@ export default function GuideScreen() {
           <View style={styles.about}>
             <Heading>{guideTitle(guide)}</Heading>
             <Body>{guide.about}</Body>
-            <Body>{`${questionCount(guide)} questions. It will stand on your ${guide.topic} shelf.`}</Body>
+            <Body>{`${template ? '' : `${questionCount(guide)} questions. `}It will stand on your ${guide.topic} shelf.`}</Body>
             <View style={styles.more}>
               {started && <Button kind="quiet" label="Open the one you started" onPress={() => open(started.id)} />}
               <Button kind="quiet" label={Platform.OS !== 'web' ? 'Send to someone' : copied ? 'Copied. Paste it in a message' : 'Copy a link for someone else'} onPress={send} />
             </View>
           </View>
+          {template && (
+            <View style={styles.section}>
+              <Subhead>What’s inside</Subhead>
+              {template.inside.map((line) => (
+                <Text key={line} style={styles.question}>
+                  {line}
+                </Text>
+              ))}
+            </View>
+          )}
           {guide.sections.map((s) => (
             <View key={s.title} style={styles.section}>
               <Subhead>{s.title}</Subhead>
@@ -74,7 +86,7 @@ export default function GuideScreen() {
           ))}
           <Text style={styles.source}>
             {guide.source}
-            {guide.original ? '' : ` Papyr wrote the questions. ${guide.author} hasn’t written or endorsed this journal.`}
+            {guide.original || template ? '' : ` Papyr wrote the questions. ${guide.author} hasn’t written or endorsed this journal.`}
             {GUIDE_ART[guide.id].portrait ? ` ${GUIDE_ART[guide.id].portrait}.` : ''}
           </Text>
         </ScrollView>

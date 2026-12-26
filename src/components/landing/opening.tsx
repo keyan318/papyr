@@ -4,10 +4,10 @@ import { CAKE, SEA } from '@/components/landing/art';
 import { Cover, WRAPS } from '@/components/landing/cover';
 import { during, over, type Story } from '@/components/landing/story';
 
-const Drawing = ({ svg }: { svg: string }) => <span className="lp-drawing" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
+export const Drawing = ({ svg }: { svg: string }) => <span className="lp-drawing" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />;
 
 /** One leaf of the journal: it turns over between `from` and `to`. Those nearer the front lie on top. */
-function Leaf({ from, to, lift, front, back }: { from: number; to: number; lift: number; front: ReactNode; back: ReactNode }) {
+export function Leaf({ from, to, lift, front, back }: { from: number; to: number; lift: number; front: ReactNode; back: ReactNode }) {
   return (
     <div className="lp-leaf lp-t" style={over(from, to, { '--lift': `${lift}px` })}>
       <div className="lp-face">{front}</div>
@@ -16,7 +16,7 @@ function Leaf({ from, to, lift, front, back }: { from: number; to: number; lift:
   );
 }
 
-const Page = ({ children, folio }: { children?: ReactNode; folio?: number }) => (
+export const Page = ({ children, folio }: { children?: ReactNode; folio?: number }) => (
   <div className="lp-page">
     {children}
     {folio && <span className="lp-folio">{folio}</span>}
@@ -46,8 +46,8 @@ export function Opening({ story, download }: { story: Story; download: ReactNode
       <div className="lp-hold">
         <div className="lp-words">
           <div className="lp-hero lp-say" style={during(-1, 0.13)} onFocus={(e) => e.target.matches(':focus-visible') && story.go('opening', 0, false)}>
-            <h1>A book for everything worth remembering</h1>
-            <p>Papyr is a journal that looks, opens and turns like a real book.</p>
+            <h1>A journal for everything worth remembering</h1>
+            <p>Papyr looks, opens and turns like a real book.</p>
             {download}
           </div>
           <div className="lp-caption lp-say" style={during(0.17, 0.42)}>

@@ -13,6 +13,7 @@ import { PlaceRow } from '@/components/library/place-card';
 import { Body, Button, Subhead } from '@/components/library/ui';
 import { fonts, ink, muted, paper } from '@/lib/colors';
 import { GUIDES } from '@/lib/guided';
+import { TEMPLATES } from '@/lib/templates';
 import { isBlank, pageCount, type Book } from '@/lib/model';
 import { suggestGuides } from '@/lib/onboarding';
 import { AskToSave } from '@/components/library/save-online';
@@ -22,7 +23,7 @@ import { useWide } from '@/lib/wide';
 /** What the website's front page says about itself. */
 export const generateMetadata: GenerateMetadataFunction = async () => {
   const title = 'Papyr: a journal that opens like a real book';
-  const description = 'Make journals with real covers, write in them with your photos and videos, and share the ones you choose. Free on iPhone, Android and your computer.';
+  const description = 'Make journals with real covers, write in them alone or together, and share the ones you choose, with a song if you like. Free on iPhone, Android and your computer.';
   return { title, description, openGraph: { title, description, siteName: 'Papyr' } };
 };
 
@@ -131,6 +132,12 @@ export default function HomeScreen() {
           <OwnRow books={own} width={small} />
         </>
       )}
+
+      <View style={[styles.head, styles.guided]}>
+        <Subhead>Journal templates</Subhead>
+        <Body>Set up for the gym, running, code and more. Each new page is ready to fill in.</Body>
+      </View>
+      <GuideRow guides={TEMPLATES} />
 
       <View style={[styles.head, styles.guided]}>
         <Subhead>Guided journals</Subhead>

@@ -6,7 +6,10 @@
  * No native imports here: the book's web view uses this file too.
  */
 import { MEDITATIONS } from './meditations';
-import type { Book, DocNode } from './model';
+import { questionNodes, type Book, type DocNode } from './model';
+import { templateById } from './templates';
+
+export { questionNodes };
 
 export const TOPICS = ['Reflection', 'Health', 'Wealth', 'Relationships', 'Mental health', 'Purpose'] as const;
 export type Topic = (typeof TOPICS)[number];
@@ -21,10 +24,13 @@ export type Guide = {
   id: string;
   /** `{year}` becomes the year being looked back on. */
   title: string;
+  /** Empty for a template, which is nobody's ideas in particular. */
   author: string;
+  /** Set up for one purpose, not built on someone's ideas; see templates.ts. */
+  template?: true;
   /** True only when the questions are the author's own words. */
   original?: boolean;
-  topic: Topic;
+  topic: Topic | 'Learning';
   about: string;
   /** Where the ideas come from. */
   source: string;
@@ -697,19 +703,14 @@ const MARCUS: Guide = {
   more: MEDITATIONS.map((q) => q.text),
 };
 
-export const guideById = (id?: string) => (id === MARCUS.id ? MARCUS : GUIDES.find((g) => g.id === id));
-export const creditOf = (g?: Guide) => (g ? (g.original ? g.author : `Inspired by ${g.author}`) : undefined);
+export const guideById = (id?: string) => (id === MARCUS.id ? MARCUS : (GUIDES.find((g) => g.id === id) ?? templateById(id)));
+export const creditOf = (g?: Guide) => (g?.author ? (g.original ? g.author : `Inspired by ${g.author}`) : undefined);
 export const questionCount = (g: Guide) => g.sections.reduce((n, s) => n + s.pages.flat().length, 0);
 
 /** In the first months of a year, people are still looking back on the last one. */
 export function guideTitle(g: Guide, now = new Date()) {
   const year = now.getMonth() < 3 ? now.getFullYear() - 1 : now.getFullYear();
   return g.title.replace('{year}', String(year));
-}
-
-/** A printed question with blank lines under it to answer on. */
-export function questionNodes(text: string, lines: number, by?: string): DocNode[] {
-  return [{ type: 'prompt', attrs: { text, by: by ?? null } }, ...Array.from({ length: lines }, () => ({ type: 'paragraph' }))];
 }
 
 /** Blank lines under each question, by how many share the page, so that a page fits without scrolling. */

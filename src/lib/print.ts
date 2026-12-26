@@ -2,6 +2,8 @@
 import { GUIDE_ART, lookOf, PAINTINGS, titleSize } from './covers';
 import { guideById } from './guided';
 import { isBlank, type Book, type DocNode, type Dressed, type Page } from './model';
+import { paint } from './paint-code';
+import { calendarCounts, classOf, draw, isTracker, settled, trackerText, type Drawn } from './trackers';
 
 /** A page is 460 by 667, the shape of the covers. */
 export const SHEET = { width: 460, height: 667 };
@@ -16,15 +18,16 @@ export const longDate = (t: number) => new Date(t).toLocaleDateString('en-GB', {
 
 export function plainText(node: DocNode | null | undefined): string {
   if (!node || node.type === 'prompt') return '';
+  if (isTracker(node.type)) return trackerText(node);
   return node.text ?? (node.content ?? []).map(plainText).filter(Boolean).join(node.type === 'paragraph' ? '' : ' ');
 }
 
 const isEmptyLine = (n: DocNode) => n.type === 'paragraph' && !(n.content ?? []).length;
 
-/** What was written, without the questions left unanswered or the empty lines waiting under them. */
-export function written(doc: DocNode | null): DocNode[] {
+/** What was written, without the questions and trackers left unanswered or the empty lines waiting under them. `pages` are all those in the copy, for a calendar to count. */
+export function written(doc: DocNode | null, pages: Page[] = []): DocNode[] {
   const parts: { question?: DocNode; answer: DocNode[] }[] = [{ answer: [] }];
-  for (const n of doc?.content ?? []) {
+  for (const n of settled(doc?.content ?? [], pages)) {
     if (n.type === 'prompt') parts.push({ question: n, answer: [] });
     else parts[parts.length - 1].answer.push(n);
   }
@@ -52,9 +55,12 @@ function inline(n: DocNode): string {
   return html;
 }
 
+const html = (d: Drawn): string => (typeof d === 'string' ? esc(d) : `<${d[0]} class="${esc(d[1].class)}">${d.slice(2).map((x) => html(x as Drawn)).join('')}</${d[0]}>`);
+
 function block(n: DocNode, pictures: Files['pictures']): string {
   const inside = () => (n.content ?? []).map((c) => block(c, pictures)).join('');
   const a = n.attrs ?? {};
+  if (isTracker(n.type)) return `<div class="${classOf(n.type)}">${draw(n, paint).map(html).join('')}</div>`;
   switch (n.type) {
     case 'paragraph': {
       const style = `${a.textAlign ? `text-align:${a.textAlign};` : ''}${a.spacing ? `line-height:${a.spacing}` : ''}`;
@@ -100,7 +106,7 @@ export function creditsOf(book: Dressed): string[] {
   return [
     guide?.original && `Questions from ${guide.source}`,
     guide?.id === 'marcus' && 'The questions were written by Papyr from the Meditations of Marcus Aurelius.',
-    guide && guide.id !== 'marcus' && !guide.original && `The questions were written by Papyr from ideas shared by ${guide.author}, who hasn’t written or endorsed this journal.`,
+    guide && guide.id !== 'marcus' && !guide.original && !guide.template && `The questions were written by Papyr from ideas shared by ${guide.author}, who hasn’t written or endorsed this journal.`,
     guide && !book.cover && GUIDE_ART[guide.id].portrait && `${GUIDE_ART[guide.id].portrait}.`,
     painting && `Cover: ${painting.title}, ${painting.artist}, ${painting.year}. The Met, public domain.`,
     'Made with Papyr.',
@@ -114,9 +120,9 @@ function titlePage({ book, author }: Edition) {
 
 export function bookHtml(edition: Edition, files: Files) {
   const pages = edition.pages
-    .filter((p) => !isBlank(p))
+    .filter((p) => !isBlank(p) || calendarCounts(p, edition.pages))
     // The table repeats its empty head and foot on every sheet, which gives long pages their margins.
-    .map((p) => `<table><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><div class="date">${longDate(p.createdAt)}</div>${p.title ? `<h2>${esc(p.title)}</h2>` : ''}<div class="text">${written(p.doc).map((n) => block(n, files.pictures)).join('')}</div></td></tr></tbody></table>`)
+    .map((p) => `<table><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><div class="date">${longDate(p.createdAt)}</div>${p.title ? `<h2>${esc(p.title)}</h2>` : ''}<div class="text">${written(p.doc, edition.pages).map((n) => block(n, files.pictures)).join('')}</div></td></tr></tbody></table>`)
     .join('');
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=${SHEET.width}"><title>${esc(edition.book.title)}</title><style>${files.fonts}
 @page{size:${SHEET.width}px ${SHEET.height}px;margin:0}
@@ -148,5 +154,12 @@ figure{clear:both;padding:6px 0;break-inside:avoid;page-break-inside:avoid}figur
 figure.center{margin:0 auto}figure.right{margin-left:auto}
 figure.wraps{clear:none;float:left;margin-right:12px}figure.wraps.right{float:right;margin:0 0 0 12px}
 figcaption{font:12px/1.5 'Hanken Grotesk',sans-serif;color:#4a5580}
+.bk-log{clear:both;margin:0 0 12px;font:14px/1.45 'Hanken Grotesk',sans-serif}.bk-log-day{color:#4a5580;font-size:12px}
+.bk-done{padding:7px 0;border-bottom:1px solid #b9c4da;break-inside:avoid}.bk-done strong,.bk-done span,.bk-stat strong,.bk-stat span{display:block}
+.bk-stats{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:4px}.bk-stat strong{font:400 26px/1.2 'Young Serif',Georgia,serif}.bk-stat span{font-size:12px;color:#4a5580}
+.bk-months{display:grid;grid-template-columns:1fr 1fr;gap:16px 28px;margin-bottom:12px}.bk-month{break-inside:avoid}.bk-month-name{font-weight:600;margin-bottom:4px}
+.bk-days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:10px}.bk-days span{aspect-ratio:1;display:grid;place-items:center;border-radius:50%}.bk-days .is-logged{background:#1d5b4c;color:#fff}
+.bk-code{clear:both;margin:0 0 12px;border-radius:12px;background:#464646;color:#f2f2f2;font:11.5px/1.65 'Courier Prime',monospace}.bk-code-top{padding:9px 14px 0;font:600 12px/1.5 'Hanken Grotesk',sans-serif}.bk-code-mark{margin-right:8px}
+.bk-code pre{padding:7px 14px 12px;font:inherit;white-space:pre-wrap}.t-k{color:#f7a8c4}.t-n{color:#c9b0ff}.t-s{color:#86d99f}.t-v{color:#f5ad7c}.t-c{color:#bdbdbd}
 </style></head><body>${front(edition.book, files.cover)}${titlePage(edition)}${pages}</body></html>`;
 }

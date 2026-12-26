@@ -8,10 +8,13 @@ const LINES: Record<string, string> = {
   opening: 'I’m Marcus. Scroll down and I’ll open it for you.',
   opened: 'Keep scrolling. I’ll turn the pages.',
   covers: 'Go on, give it a name.',
+  together: 'I wrote mine alone. This looks more fun.',
+  templates: 'Yes, I lift. Philosophy, mostly.',
   guides: 'I had good teachers. Choose one of yours.',
   places: 'They have Rome. I checked.',
   reading: 'That’s my diary. Go on, you may read it.',
   share: 'Some pages are better given away.',
+  music: 'No lyre? Fine. I like this one too.',
 };
 const POKED = ['Careful with the toga.', 'One sentence a day is plenty.', 'I kept a journal too. It went rather well.', 'Yes, the beard is real.', 'You could be writing right now.'];
 

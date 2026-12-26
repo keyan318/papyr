@@ -11,10 +11,9 @@ import { GuideIcon, HomeIcon, MenuIcon, ProfileIcon, SettingsIcon, ShelfIcon, ty
 import { CREAM, Mark, NAVY } from '@/components/onboarding/leaf-opening';
 import { fonts, ink, paper } from '@/lib/colors';
 import { tapFeedback, type SoundName } from '@/lib/sounds';
-import { updateReader, useBooks, useFirstVisit } from '@/lib/store';
+import { updateReader, useFirstVisit } from '@/lib/store';
 import { FRAME, useWide } from '@/lib/wide';
 
-const GOLD = '#EDB02E';
 type State = { pressed: boolean; hovered?: boolean };
 
 /** In a browser, resting the mouse on something without words says what it is. */
@@ -22,9 +21,9 @@ const hint = (words: string) => (el: unknown) => {
   if (Platform.OS === 'web' && el) (el as HTMLElement).title = words;
 };
 
-type ItemProps = { label: string; to: Href & string; icon: ComponentType<IconProps>; sound: SoundName; count?: number; /** Only the icon. */ slim: boolean };
+type ItemProps = { label: string; to: Href & string; icon: ComponentType<IconProps>; sound: SoundName; /** Only the icon. */ slim: boolean };
 
-function Item({ label, to, icon: Icon, sound, count, slim }: ItemProps) {
+function Item({ label, to, icon: Icon, sound, slim }: ItemProps) {
   const at = usePathname();
   const on = to === '/' ? at === '/' : at.startsWith(to);
   const go = () => {
@@ -35,17 +34,12 @@ function Item({ label, to, icon: Icon, sound, count, slim }: ItemProps) {
     else router.navigate(to);
   };
   return (
-    <Pressable ref={hint(slim ? label : '')} onPress={go} accessibilityRole="link" accessibilityLabel={count ? `${label}, ${count}` : label} aria-current={on ? 'page' : undefined} style={({ pressed, hovered }: State) => [styles.item, slim && styles.itemSlim, (hovered || pressed) && styles.near, on && styles.on]}>
+    <Pressable ref={hint(slim ? label : '')} onPress={go} accessibilityRole="link" accessibilityLabel={label} aria-current={on ? 'page' : undefined} style={({ pressed, hovered }: State) => [styles.item, slim && styles.itemSlim, (hovered || pressed) && styles.near, on && styles.on]}>
       <Icon on={on} color={on ? ink : '#D5DBEE'} />
       {!slim && (
         <Text numberOfLines={1} style={[styles.label, on && styles.labelOn]}>
           {label}
         </Text>
-      )}
-      {!!count && (
-        <View style={[styles.badge, slim && styles.badgeSlim]}>
-          <Text style={[styles.count, slim && styles.countSlim]}>{count}</Text>
-        </View>
       )}
     </Pressable>
   );
@@ -53,7 +47,6 @@ function Item({ label, to, icon: Icon, sound, count, slim }: ItemProps) {
 
 function Menu({ width, slim }: { width: number; slim: boolean }) {
   const insets = useSafeAreaInsets();
-  const made = useBooks().length;
   const across = useSharedValue(width);
   useEffect(() => across.set(withTiming(width, { duration: 220, easing: Easing.out(Easing.cubic) })), [across, width]);
   const sliding = useAnimatedStyle(() => ({ width: across.get() }));
@@ -81,7 +74,7 @@ function Menu({ width, slim }: { width: number; slim: boolean }) {
           </Pressable>
         </View>
         <Item label="Home" to="/" icon={HomeIcon} sound="home" slim={slim} />
-        <Item label="Shelf" to="/shelf" icon={ShelfIcon} sound="shelf" count={made} slim={slim} />
+        <Item label="Shelf" to="/shelf" icon={ShelfIcon} sound="shelf" slim={slim} />
         <Item label="Guided journals" to="/guided" icon={GuideIcon} sound="shelf" slim={slim} />
         <Item label="Profile" to="/profile" icon={ProfileIcon} sound="profile" slim={slim} />
         <Item label="Settings" to="/settings" icon={SettingsIcon} sound="profile" slim={slim} />
@@ -128,10 +121,6 @@ const styles = StyleSheet.create({
   on: { backgroundColor: '#FBFCFC' },
   label: { flex: 1, fontFamily: fonts.sansMedium, fontSize: 16, color: CREAM },
   labelOn: { fontFamily: fonts.sansBold, color: ink },
-  badge: { minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: GOLD },
-  badgeSlim: { position: 'absolute', top: 0, right: 0, minWidth: 20, height: 20, paddingHorizontal: 5 },
-  countSlim: { fontSize: 11 },
-  count: { fontFamily: fonts.sansBold, fontSize: 13, color: ink },
   space: { flexGrow: 1, minHeight: 24 },
   create: { alignSelf: 'center', marginBottom: 12 },
 });

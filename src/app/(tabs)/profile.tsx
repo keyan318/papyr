@@ -13,6 +13,7 @@ import { isBlank } from '@/lib/model';
 import { deleteAccount } from '@/lib/publish';
 import { allSaved, leaveAccount, useSaving } from '@/lib/saved';
 import { updateReader, useBooks, useReader } from '@/lib/store';
+import { writtenTimes } from '@/lib/streak';
 import { useWide } from '@/lib/wide';
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -99,7 +100,7 @@ export default function ProfileScreen() {
         </View>
 
         <View style={wide && styles.card}>
-          <WrittenDays times={pages.map((p) => p.createdAt)} />
+          <WrittenDays times={writtenTimes(books, reader)} />
         </View>
       </View>
 

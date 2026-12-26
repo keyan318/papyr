@@ -1,4 +1,5 @@
 import type { Answers } from './onboarding';
+import { isLogged } from './trackers';
 
 /** Types and pure helpers shared by the native app and the book's web view. No native imports here. */
 
@@ -30,6 +31,8 @@ export type Page = {
   media: Media[];
   /** The title a guided book was printed with. On its own it doesn't count as writing. */
   printed?: string;
+  /** Printed by a template at the end of its journal, for writing on next. Every device adds its own. */
+  spare?: true;
 };
 
 /**
@@ -103,6 +106,8 @@ export type Reader = {
   online?: boolean;
   /** The account the name and shelves are saved to, once they have been. */
   saved?: string;
+  /** When they wrote here: one time for each day, oldest first. A page only knows the day it was begun. */
+  wrote?: number[];
   /** Their place in each PDF they've read, latest first. */
   reading?: Reading[];
 };
@@ -115,7 +120,7 @@ const LISTS = ['bulletList', 'orderedList', 'taskList'];
 /** Printed questions don't count: only what the reader has added does. */
 export function hasContent(node: DocNode | null | undefined): boolean {
   if (!node) return false;
-  if (node.text || node.type === 'picture' || LISTS.includes(node.type ?? '')) return true;
+  if (node.text || node.type === 'picture' || LISTS.includes(node.type ?? '') || isLogged(node)) return true;
   return (node.content ?? []).some(hasContent);
 }
 
@@ -127,6 +132,11 @@ export function pageCount(book: Book) {
 }
 
 export const ratioOf = (m: { width: number; height: number }) => (m.width > 0 && m.height > 0 ? m.width / m.height : 1);
+
+/** A printed question with blank lines under it to answer on. */
+export function questionNodes(text: string, lines: number, by?: string): DocNode[] {
+  return [{ type: 'prompt', attrs: { text, by: by ?? null } }, ...Array.from({ length: lines }, () => ({ type: 'paragraph' }))];
+}
 
 /** Wide pictures start across the page; tall ones start at the side with writing next to them. */
 export const pictureNode = ({ id, kind, ratio }: Placed): DocNode => ({

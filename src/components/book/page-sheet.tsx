@@ -1,3 +1,4 @@
+import { isChangeOrigin } from '@tiptap/extension-collaboration';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
@@ -7,13 +8,19 @@ import type { Others } from '@/components/book/others';
 import { PictureContext } from '@/components/book/picture';
 import { restingPlace } from '@/components/book/prompt';
 import { useSharedTitle } from '@/components/book/room-copy';
+import { LogContext } from '@/components/book/trackers';
 import { forgetMetrics, rulePage } from '@/components/book/rules';
-import { isBlank, type DocNode, type Page } from '@/lib/model';
+import { isBlank, type DocNode, type Media, type Page, type Placed } from '@/lib/model';
 import { bodyOf } from '@/lib/room-doc';
+import { amount } from '@/lib/streak';
 import type { Doc } from 'yjs';
 
 type Props = {
   page: Page;
+  /** The whole journal, for a calendar or a workout to look back over. */
+  pages: Page[];
+  pickMedia: (pageId: string, kind: Media['kind']) => Promise<Placed[]>;
+  goToPage: (pageId: string) => void;
   /** The document it's in, when it's written with others. */
   room: Doc | null;
   /** The others' carets in it. */
@@ -22,6 +29,8 @@ type Props = {
   active: boolean;
   onEditor: (editor: Editor | null) => void;
   savePage: (pageId: string, change: { title?: string; doc?: DocNode }) => void;
+  /** Called on every change of theirs, with a way to tell whether it added anything. */
+  noteWriting: (isWriting: () => boolean) => void;
   loadPreview: (mediaId: string) => Promise<string>;
   openMedia: (mediaId: string) => void;
 };
@@ -32,7 +41,7 @@ function pageDate(page: Page) {
   return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-export function PageSheet({ page, room, others, number, active, onEditor, savePage, loadPreview, openMedia }: Props) {
+export function PageSheet({ page, pages, pickMedia, goToPage, room, others, number, active, onEditor, savePage, noteWriting, loadPreview, openMedia }: Props) {
   const path = useRef<SVGPathElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const [ownTitle, setTitle] = useState(page.title);
@@ -72,8 +81,12 @@ export function PageSheet({ page, room, others, number, active, onEditor, savePa
     editorProps: { attributes: { class: 'bk-prose', 'aria-label': 'Page text', autocapitalize: 'sentences' } },
     // The caret starts on the first open question, or after the writing; by default a picture at the top would open already selected.
     onCreate: ({ editor: e }) => e.view.dispatch(e.state.tr.setSelection(restingPlace(e.state.doc)).setMeta('addToHistory', false)),
-    // Written with others, it's kept by the document it's in.
-    onUpdate: ({ editor: e }) => !room && queue({ doc: e.getJSON() as DocNode }),
+    onUpdate: ({ editor: e, transaction }) => {
+      // What the others write comes through here too.
+      if (!isChangeOrigin(transaction)) noteWriting(() => amount(e.getJSON() as DocNode) > amount(transaction.before.toJSON()));
+      // Written with others, it's kept by the document it's in.
+      if (!room) queue({ doc: e.getJSON() as DocNode });
+    },
   });
 
   const rule = useCallback(() => {
@@ -110,6 +123,7 @@ export function PageSheet({ page, room, others, number, active, onEditor, savePa
 
   const arrived = page.media.filter((m) => m.uri).map((m) => m.id).join();
   const tools = useMemo(() => ({ loadPreview, openMedia, here: arrived.split(','), rule }), [loadPreview, openMedia, arrived, rule]);
+  const logs = useMemo(() => ({ page, pages, pickMedia, goToPage }), [page, pages, pickMedia, goToPage]);
 
   return (
     <div className="bk-sheet">
@@ -123,6 +137,7 @@ export function PageSheet({ page, room, others, number, active, onEditor, savePa
         aria-label="Page title"
         enterKeyHint="next"
         onChange={(e) => {
+          noteWriting(() => e.target.value.length > title.length);
           if (room) return writeTitle(e.target.value);
           setTitle(e.target.value);
           queue({ title: e.target.value });
@@ -137,7 +152,9 @@ export function PageSheet({ page, room, others, number, active, onEditor, savePa
             <path ref={path} />
           </svg>
           <PictureContext value={tools}>
-            <EditorContent editor={editor} className="bk-editor" />
+            <LogContext value={logs}>
+              <EditorContent editor={editor} className="bk-editor" />
+            </LogContext>
           </PictureContext>
         </div>
       </div>

@@ -53,7 +53,7 @@ export default function NewBookScreen() {
             </View>
           </View>
         )}
-        {!place && <Button kind="quiet" label="Or start from a guided journal" onPress={() => router.replace('/guided')} />}
+        {!place && <Button kind="quiet" label="Or start from a template or guided journal" onPress={() => router.replace('/guided')} />}
       </CoverDesigner>
     </KeyboardAvoidingView>
   );

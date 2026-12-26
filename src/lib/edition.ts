@@ -16,7 +16,7 @@ export function makeEdition(book: Book, pages: Page[], author: string): Edition 
     finishedAt,
     author,
     song,
-    pages: pages.map((p) => ({ id: p.id, title: p.title, createdAt: p.createdAt, doc: { type: 'doc', content: written(p.doc) } })),
+    pages: pages.map((p) => ({ id: p.id, title: p.title, createdAt: p.createdAt, doc: { type: 'doc', content: written(p.doc, pages) } })),
     // Files taken off a page stay in the book until the next launch, so they have to be left out by hand.
     media: pages.flatMap((p) => p.media.filter((m) => mediaIds(p.doc).has(m.id))),
   };

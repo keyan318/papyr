@@ -1,10 +1,11 @@
 /**
  * Checks journals that came from somewhere else: a shared link, or a backup file. Anyone can send the server, or put in a file,
  * whatever they like, so only what Papyr itself could have written is let through. Honest journals come out exactly as they went in.
- * Types are the only imports, so scripts/security.test.mjs can run this on its own.
+ * Nothing native is imported, so scripts/security.test.mjs can run this on its own.
  */
 import type { Edition, EditionPage } from './edition';
 import type { Book, Cover, DocNode, Media, Page, Reader, Shelf, Song } from './model';
+import { EFFORTS, isAmount, isDay, isLifts, isTally, LANGUAGES, LONGEST_CODE } from './trackers';
 
 type Loose = Record<string, unknown>;
 type Check = (v: unknown) => boolean;
@@ -34,6 +35,11 @@ const NODES: Record<string, Record<string, Check>> = {
   taskItem: { checked: (v) => typeof v === 'boolean' },
   picture: { mediaId: isId, kind: matches(/^(photo|video)$/), ratio: within(0.001, 1000), size: within(0.01, 1), align: matches(/^(left|center|right)$/) },
   prompt: { text: (v) => typeof v === 'string', by: (v) => typeof v === 'string' },
+  workout: { day: isDay, unit: matches(/^(kg|lb)$/), lifts: isLifts },
+  run: { day: isDay, unit: matches(/^(km|mi)$/), distance: isAmount, seconds: within(0, 1e6), effort: (v) => EFFORTS.includes(v as string) },
+  calendar: { sport: matches(/^(gym|run)$/), tally: isTally },
+  codeCard: { code: (v) => typeof v === 'string' && v.length <= LONGEST_CODE, language: (v) => LANGUAGES.some(([id]) => id === v) },
+  slot: { text: (v) => typeof v === 'string' && v.length <= 100 },
 };
 const MARKS: Record<string, Record<string, Check>> = {
   bold: {},
@@ -167,6 +173,7 @@ export function cleanReader(raw: unknown): Reader | undefined {
   if (isTime(raw.welcomedAt)) reader.welcomedAt = raw.welcomedAt;
   for (const key of ['music', 'ambience', 'slimMenu']) if (typeof raw[key] === 'boolean') reader[key] = raw[key];
   if (isObject(raw.answers)) reader.answers = Object.fromEntries(Object.entries(raw.answers).filter(([k, v]) => isId(k) && Array.isArray(v) && v.every((x) => typeof x === 'string')));
+  if (Array.isArray(raw.wrote)) reader.wrote = raw.wrote.filter(isTime);
   // Places in PDFs. Where the files were belongs to the other device.
   if (Array.isArray(raw.reading)) {
     reader.reading = raw.reading.slice(0, 20).flatMap((r) => (isObject(r) && typeof r.name === 'string' && isNumber(r.size) && isNumber(r.page) && isNumber(r.pages) ? [{ name: r.name, size: r.size, page: r.page, pages: r.pages }] : []));

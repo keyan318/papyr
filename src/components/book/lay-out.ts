@@ -83,7 +83,7 @@ function takeSheet(prose: HTMLElement, room: number): string {
   }
   const range = document.createRange();
   range.setStart(prose, 0);
-  const spot = blocks[n].matches('.bk-picture, .bk-prompt') ? null : firstBelow(blocks[n], limit);
+  const spot = blocks[n].matches('.bk-picture, .bk-prompt, .is-calendar, .is-run') ? null : firstBelow(blocks[n], limit);
   // Nothing of this block fits above the cut when its very first letter is already below.
   const opening = spot && document.createTreeWalker(blocks[n], NodeFilter.SHOW_TEXT).nextNode();
   const item = spot?.[0].parentElement?.closest('li');

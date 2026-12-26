@@ -6,6 +6,7 @@ import { browserPreview, claimDrafts, closeUp, dropBrowserFile, holdDraft as hol
 import { GUIDE_ART } from '@/lib/covers';
 import { guideById, guidePages, guideTitle, questionNodes, type Guide } from '@/lib/guided';
 import { migrate, newPage, uid, withBlankEnd } from '@/lib/migrate';
+import { templateById } from '@/lib/templates';
 import { isBlank, mediaIds, ratioOf, type Book, type DocNode, type Dressed, type Media, type Page, type Placed, type Reader, type Shelf, type Song, type Together } from '@/lib/model';
 import type { Answers } from '@/lib/onboarding';
 import { makePreview } from '@/lib/preview';
@@ -53,6 +54,12 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let leaving = false;
 /** True while the last changes haven't been written. Only browsers run out of room in the ordinary way of things. */
 let unsaved = false;
+/** How many changes there have been, and how many of them had been made when it was last written down. */
+let changes = 0;
+let kept = 0;
+/** Apart from the others, because being written down changes nothing in the library. */
+const saveListeners = new Set<() => void>();
+const tellSaved = () => saveListeners.forEach((l) => l());
 
 /** Puts what isn't saved yet where the next page to open can find it. */
 function stashAll() {
@@ -65,7 +72,11 @@ function saveToBrowser() {
   timer = undefined;
   stashDraft(draftHere());
   saving = saving
-    .then(() => saveLibrary({ books: shelved, shelves, reader }))
+    .then(async () => {
+      const upTo = changes;
+      await saveLibrary({ books: shelved, shelves, reader });
+      kept = upTo;
+    })
     .then(
       () => false,
       (e) => {
@@ -74,14 +85,18 @@ function saveToBrowser() {
       },
     )
     .then((failed) => {
-      if (failed === unsaved) return;
-      unsaved = failed;
-      emit();
+      if (failed !== unsaved) {
+        unsaved = failed;
+        emit();
+      }
+      tellSaved();
     });
 }
 
 /** Debounced so typing doesn't rewrite the file on every keystroke. */
 function persist() {
+  changes++;
+  tellSaved();
   clearTimeout(timer);
   if (web) {
     if (leaving) stashAll();
@@ -94,16 +109,19 @@ function persist() {
 function saveToPhone() {
   clearTimeout(timer);
   const json = JSON.stringify({ books, shelves, reader });
+  const upTo = changes;
   saving = saving.then(async () => {
     try {
       const f = dataFile();
       if (!f.exists) f.create();
       await f.write(json);
       unsaved = false;
+      kept = upTo;
     } catch (e) {
       unsaved = true;
       console.warn('Could not save books', e);
     }
+    tellSaved();
   });
 }
 
@@ -245,6 +263,17 @@ export const useBook = (id: string) => useSyncExternalStore(subscribe, () => boo
 export const useDraft = () => useSyncExternalStore(subscribe, draftHere, () => undefined);
 /** Changes whenever another tab or device has written in this book. */
 export const useReplaced = (id: string) => useSyncExternalStore(subscribe, () => replacements.get(id) ?? 0, () => 0);
+export type SaveState = 'saving' | 'saved' | 'failed';
+/** Whether everything written so far is kept on this device. */
+export const useSaveState = () =>
+  useSyncExternalStore(
+    (l) => {
+      saveListeners.add(l);
+      return () => saveListeners.delete(l);
+    },
+    (): SaveState => (unsaved ? 'failed' : kept < changes ? 'saving' : 'saved'),
+    (): SaveState => 'saved',
+  );
 export const useUnsaved = () => useSyncExternalStore(subscribe, () => unsaved, () => false);
 
 export const useShelves = () => useSyncExternalStore(subscribe, () => shelves, () => BEFORE.shelves);
@@ -261,6 +290,13 @@ export const useFirstVisit = () => {
 export function updateReader(change: Partial<Reader>) {
   reader = { ...reader, ...change };
   commit(books);
+}
+
+/** Remembers that they wrote today. */
+export function noteWriting() {
+  const today = new Date().toDateString();
+  const wrote = reader.wrote ?? [];
+  if (!wrote.some((t) => new Date(t).toDateString() === today)) updateReader({ wrote: [...wrote, Date.now()] });
 }
 
 /** Creates a shelf, or renames it, and stands exactly these books on it. */
@@ -349,13 +385,20 @@ function shelfFor(guide: Guide): string {
   return shelf.id;
 }
 
+/** A template's journal opens with its own pages and grows by itself. A guided one is printed whole. */
+function startingPages(guide: Guide): Page[] {
+  const template = templateById(guide.id);
+  const pages = (template?.first ?? guidePages(guide)).map((p) => ({ ...newPage(), ...p, printed: p.title }));
+  return template ? withBlankEnd(pages, guide.id) : pages;
+}
+
 const guidedBook = (guide: Guide): Book => ({
   id: uid(),
   title: guideTitle(guide),
   cloth: GUIDE_ART[guide.id].cloth,
   ink: GUIDE_ART[guide.id].ink,
   createdAt: Date.now(),
-  pages: guidePages(guide).map((p) => ({ ...newPage(), ...p, printed: p.title })),
+  pages: startingPages(guide),
   guideId: guide.id,
 });
 
@@ -372,7 +415,7 @@ export function createGuidedBook(guideId: string): string | null {
 export async function openGuided(guideId: string): Promise<string | null> {
   await ready;
   const guide = guideById(guideId);
-  if (!guide?.sections.length) return null;
+  if (!guide?.sections.length && !guide?.template) return null;
   // Last year's review isn't this year's, unfinished or not.
   const have = [...shown, ...books.filter((b) => b.draft)].find((b) => b.guideId === guideId && !b.finishedAt && guideTitle(guide, new Date(b.createdAt)) === guideTitle(guide));
   if (have) return have.id;
@@ -437,7 +480,7 @@ export const finishWelcome = (answers: Answers) => updateReader({ welcomedAt: Da
 function mapPage(bookId: string, pageId: string, fn: (p: Page) => Page) {
   commit(
     books.map((b) =>
-      b.id === bookId ? { ...b, pages: withBlankEnd(b.pages.map((p) => (p.id === pageId ? fn(p) : p))) } : b,
+      b.id === bookId ? { ...b, pages: withBlankEnd(b.pages.map((p) => (p.id === pageId ? fn(p) : p)), b.guideId) } : b,
     ),
   );
 }
@@ -464,7 +507,7 @@ export function savePage(bookId: string, pageId: string, change: { title?: strin
     const extra = { ...late, id: uid(), title: `${late.title || 'Page'} (from this device)` };
     const pages = now && alike(now, was) ? book.pages.map((p) => (p === now ? { ...p, ...change } : p)) : now ? book.pages.flatMap((p) => (p === now ? [p, extra] : [p])) : [...book.pages, extra];
     redraw(bookId);
-    commit(books.map((b) => (b.id === bookId ? { ...b, pages: withBlankEnd(pages) } : b)));
+    commit(books.map((b) => (b.id === bookId ? { ...b, pages: withBlankEnd(pages, b.guideId) } : b)));
     return;
   }
   mapPage(bookId, pageId, (p) => {

@@ -4,7 +4,7 @@ import './book.css';
 
 import { useEditorState, type Editor } from '@tiptap/react';
 import type { DOMProps } from 'expo/dom';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 
 import { insertPictures } from '@/components/book/extensions';
 import { CoverFace } from '@/components/book/cover-face';
@@ -13,9 +13,11 @@ import { Icon } from '@/components/book/icons';
 import { askQuestion } from '@/components/book/prompt';
 import { Scene } from '@/components/book/places/scene';
 import { PageSheet } from '@/components/book/page-sheet';
+import { addTracker } from '@/components/book/trackers';
 import { askForLastWords, useProgress, useSteady, useSteadyViewport } from '@/components/book/hooks';
 import { useOthers } from '@/components/book/others';
 import { useRoomCopy } from '@/components/book/room-copy';
+import { SavedCheck } from '@/components/book/saved-check';
 import { usePageTurn } from '@/components/book/use-page-turn';
 import { Toolbar, ToolButton } from '@/components/book/toolbar';
 import { HUES, type Caret, type Peer } from '@/lib/company';
@@ -23,6 +25,8 @@ import { lookOf } from '@/lib/covers';
 import { nextQuestion, questionsIn } from '@/lib/guided';
 import { placeById } from '@/lib/places';
 import { pageCount, type Book, type DocNode, type Media, type Placed } from '@/lib/model';
+import type { SaveState } from '@/lib/store';
+import { templateById } from '@/lib/templates';
 
 type Props = {
   book: Book;
@@ -35,6 +39,11 @@ type Props = {
   /** Told which page is open, null for the cover, and whether they're writing on it. */
   turned: (page: string | null, writing: boolean) => Promise<void>;
   savePage: (pageId: string, change: { title?: string; doc?: DocNode }) => Promise<void>;
+  /** Whether everything written is kept on this device, and the way to see to it at once. */
+  saveState: SaveState;
+  saveNow: () => Promise<void>;
+  /** Told when they write something, once a day. */
+  wrote: () => Promise<void>;
   pickMedia: (pageId: string, kind: Media['kind']) => Promise<Placed[]>;
   loadPreview: (mediaId: string) => Promise<string>;
   openMedia: (mediaId: string) => Promise<void>;
@@ -123,6 +132,23 @@ export default function BookDom(props: Props) {
     return () => void editor?.off('focus', tell).off('blur', tell);
   }, [editor, openPage, turned]);
 
+  const tellWrote = useSteady(props.wrote);
+  const toldOn = useRef('');
+  /** `isWriting` is only asked on the first change of the day, since it may have a whole page to read. */
+  const noteWriting = useCallback(
+    (isWriting: () => boolean) => {
+      const today = new Date().toDateString();
+      if (toldOn.current === today || !isWriting()) return;
+      toldOn.current = today;
+      void tellWrote();
+    },
+    [tellWrote],
+  );
+
+  const pickMedia = useSteady(props.pickMedia);
+  const goToPage = useSteady((id: string) => goTo(book.pages.findIndex((p) => p.id === id) + 1));
+  const { add } = templateById(book.guideId) ?? {};
+
   const attach = async (kind: Media['kind']) => {
     const page = book.pages[at - 1];
     if (!page || !editor) return;
@@ -156,7 +182,7 @@ export default function BookDom(props: Props) {
             </button>
           ) : (
             <>
-              <PageSheet page={page} room={room} others={others} number={k} active={k === at} onEditor={setEditor} savePage={savePage} loadPreview={loadPreview} openMedia={openMedia} />
+              <PageSheet page={page} pages={book.pages} pickMedia={pickMedia} goToPage={goToPage} room={room} others={others} number={k} active={k === at} onEditor={setEditor} savePage={savePage} noteWriting={noteWriting} loadPreview={loadPreview} openMedia={openMedia} />
               <button type="button" className="bk-edge is-left" aria-label="Previous page" onClick={() => goTo(k - 1)} />
               {k < total - 1 && <button type="button" className="bk-edge is-right" aria-label="Next page" onClick={() => goTo(k + 1)} />}
             </>
@@ -206,9 +232,11 @@ export default function BookDom(props: Props) {
           <div className="bk-actions">
             <UndoButtons key={`undo-${editor.instanceId}`} editor={editor} />
             <ToolButton icon="place" label="Choose where to write" onPress={() => props.choosePlace()} />
+            {add && <ToolButton icon={add.type === 'codeCard' ? 'code' : 'log'} label={add.label} onPress={() => addTracker(editor, add.type)} />}
             <ToolButton icon="ask" label="Ask me a question" onPress={ask} />
             <ToolButton icon="image" label="Add photo" onPress={() => attach('photo')} />
             <ToolButton icon="video" label="Add video" onPress={() => attach('video')} />
+            <SavedCheck state={props.saveState} save={() => props.saveNow()} signIn={props.signIn && (() => props.signIn?.())} />
           </div>
         )}
       </div>

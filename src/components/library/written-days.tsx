@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { Flame } from '@/components/library/streak';
 import { fonts, ink, muted, rule } from '@/lib/colors';
 
 const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -17,7 +18,7 @@ function Step({ label, d, disabled, onPress }: { label: string; d: string; disab
   );
 }
 
-/** A month at a time, with the days a page was begun filled in. `times` are when each page was. */
+/** A month at a time, with a flame on each day they wrote. `times` are when they did. */
 export function WrittenDays({ times }: { times: number[] }) {
   const [today] = useState(() => new Date());
   const [back, setBack] = useState(0);
@@ -58,7 +59,12 @@ export function WrittenDays({ times }: { times: number[] }) {
           const on = written.has(dayKey(d));
           return (
             <View key={d.getDate()} style={styles.cell}>
-              <View style={[styles.day, dayKey(d) === dayKey(today) && styles.today, on && styles.on]}>
+              <View style={[styles.day, dayKey(d) === dayKey(today) && !on && styles.today]}>
+                {on && (
+                  <View style={styles.flame}>
+                    <Flame size={46} lit plain />
+                  </View>
+                )}
                 <Text style={[styles.number, d > today && styles.ahead, on && styles.numberOn]}>{d.getDate()}</Text>
               </View>
             </View>
@@ -80,8 +86,9 @@ const styles = StyleSheet.create({
   weekday: { fontFamily: fonts.sansMedium, fontSize: 13, color: muted },
   day: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   today: { borderWidth: 1.5, borderColor: ink },
-  on: { backgroundColor: ink, borderColor: ink },
+  // Drawn a little larger than the day, and raised so the number sits in its widest part.
+  flame: { position: 'absolute', left: -6, top: -14 },
   number: { fontFamily: fonts.sansMedium, fontSize: 15, color: ink, fontVariant: ['tabular-nums'] },
   ahead: { color: rule },
-  numberOn: { color: '#FFFFFF' },
+  numberOn: { fontFamily: fonts.sansBold, fontSize: 14 },
 });

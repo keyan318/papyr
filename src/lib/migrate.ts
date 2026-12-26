@@ -1,12 +1,20 @@
 import { isBlank, pictureNode, ratioOf, type Book, type DocNode, type Media, type Page } from './model';
+import { nextPrinted } from './templates';
+import { hasCalendar } from './trackers';
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 export const newPage = (): Page => ({ id: uid(), createdAt: Date.now(), title: '', doc: null, media: [] });
 
 /** A book always has one blank page after the last written one, so there is a page to turn to. */
-export function withBlankEnd(pages: Page[]): Page[] {
+export const withBlankEnd = (pages: Page[], guideId?: string): Page[] => (hasBlankEnd(pages) ? pages : [...pages, spare(guideId, pages)]);
+/** A calendar has nothing written on it, but it isn't for writing on either. */
+export function hasBlankEnd(pages: Page[]) {
   const last = pages[pages.length - 1];
-  return !last || !isBlank(last) ? [...pages, newPage()] : pages;
+  return !!last && isBlank(last) && !hasCalendar(last);
+}
+function spare(guideId: string | undefined, pages: Page[]): Page {
+  const printed = nextPrinted(guideId, pages);
+  return printed ? { ...newPage(), ...printed, printed: printed.title, spare: true } : newPage();
 }
 
 const paragraphs = (text: string): DocNode[] =>
@@ -47,7 +55,7 @@ export function migrate(raw: any[]): Book[] {
         },
       ];
     }
-    return { ...rest, pages: withBlankEnd(pages.map(toPage)) } as Book;
+    return { ...rest, pages: withBlankEnd(pages.map(toPage), b.guideId) } as Book;
   });
 }
 

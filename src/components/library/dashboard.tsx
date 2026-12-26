@@ -3,17 +3,22 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native';
 
 import { BookCover } from '@/components/library/book-cover';
+import { GuideRow } from '@/components/library/guide-row';
 import { Ledge } from '@/components/library/ledge';
 import { MarcusWelcome } from '@/components/library/marcus-welcome';
 import { ownBooks, OwnRow } from '@/components/library/own-row';
 import { ReadPdf } from '@/components/library/read-pdf';
 import { PlaceCard } from '@/components/library/place-card';
 import { AskToSave } from '@/components/library/save-online';
+import { Streak } from '@/components/library/streak';
 import { Body, Button, Subhead } from '@/components/library/ui';
 import { fonts, ink, muted, paper, sheet } from '@/lib/colors';
 import { creditOf, guideTitle, type Guide } from '@/lib/guided';
 import { isBlank, pageCount, type Book, type DocNode, type Reader } from '@/lib/model';
 import { PLACES } from '@/lib/places';
+import { writtenTimes } from '@/lib/streak';
+import { TEMPLATES } from '@/lib/templates';
+import { trackerText } from '@/lib/trackers';
 import { useWide } from '@/lib/wide';
 
 const GAP = 14;
@@ -22,7 +27,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const open = (b: Book) => router.push({ pathname: '/book/[id]', params: { id: b.id } });
 const organize = (b: Book) => router.push({ pathname: '/organize/[id]', params: { id: b.id } });
 
-const wordsIn = (n: DocNode | null | undefined): string => (n ? `${n.text ?? ''} ${(n.content ?? []).map(wordsIn).join(' ')}` : '');
+const wordsIn = (n: DocNode | null | undefined): string => (n ? `${n.text ?? ''}${trackerText(n)} ${(n.content ?? []).map(wordsIn).join(' ')}` : '');
 /** Journals with every word of the search somewhere in their name or their pages. */
 function find(books: Book[], search: string) {
   const wanted = search.toLowerCase().split(/\s+/).filter(Boolean);
@@ -87,7 +92,7 @@ export function Dashboard({ books, reader, guides }: Props) {
 
   const [newest, ...others] = [...books].sort((a, b) => b.createdAt - a.createdAt);
   const pages = books.flatMap((b) => b.pages).filter((p) => !isBlank(p));
-  const times = pages.map((p) => p.createdAt);
+  const times = writtenTimes(books, reader);
   const lastPage = newest?.pages.findLast((p) => !isBlank(p));
   const found = search.trim() ? find(books, search) : undefined;
 
@@ -105,7 +110,10 @@ export function Dashboard({ books, reader, guides }: Props) {
         <View style={styles.hello}>
           <MarcusWelcome books={books} reader={reader} large />
         </View>
+        {/* Always at the top right: a search with no room beside it goes underneath. */}
+        {!beside && <Streak />}
         {books.length > 0 && <TextInput value={search} onChangeText={setSearch} placeholder="Search your journals" placeholderTextColor="#5B6482" accessibilityLabel="Search your journals" inputMode="search" autoCorrect={false} style={[styles.search, !beside && styles.searchLow]} />}
+        {beside && <Streak />}
       </View>
 
       <AskToSave />
@@ -170,6 +178,14 @@ export function Dashboard({ books, reader, guides }: Props) {
               <OwnRow books={own} width={104} pad={PAD} last />
             </Card>
           )}
+
+          <Card style={styles.standing}>
+            <View style={styles.templates}>
+              <Subhead>Journal templates</Subhead>
+              <Body>Set up for the gym, running, code and more. Each new page is ready to fill in.</Body>
+            </View>
+            <GuideRow guides={TEMPLATES} last />
+          </Card>
 
           <Card style={styles.standing}>
             <View style={styles.top}>
@@ -240,6 +256,7 @@ const styles = StyleSheet.create({
   standing: { paddingHorizontal: 0, paddingBottom: 0, overflow: 'hidden' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: PAD, paddingRight: 6 },
   books: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 16, paddingHorizontal: PAD, paddingTop: 14 },
+  templates: { paddingHorizontal: PAD },
   spread: { justifyContent: 'space-between' },
   found: { flexDirection: 'row', flexWrap: 'wrap', gap: 20, marginTop: 16 },
   places: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 14, marginTop: 14, marginHorizontal: -5 },

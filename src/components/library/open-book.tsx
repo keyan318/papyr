@@ -14,7 +14,7 @@ import { fonts, ink, paper } from '@/lib/colors';
 import { Alert } from '@/lib/device';
 import type { Media, Placed } from '@/lib/model';
 import { placeById } from '@/lib/places';
-import { addMedia, findMedia, LARGEST, loadPreview, savePage, useBook, useBooksLoaded, useReplaced, useShelves } from '@/lib/store';
+import { addMedia, findMedia, LARGEST, loadPreview, noteWriting, savePage, settleHere, useBook, useBooksLoaded, useReplaced, useSaveState, useShelves } from '@/lib/store';
 import { exchange, here, useCompany, useNoRoom, useTogether } from '@/lib/together';
 
 const web = Platform.OS === 'web';
@@ -50,6 +50,7 @@ export function OpenBook({ id, page, onClose }: Props) {
   const typing = useKeyboardUp();
   const keyboardUp = web ? height < window.innerHeight - 100 : typing;
   const replaced = useReplaced(id);
+  const saveState = useSaveState();
   /** Where they are in it, to go back to if it's drawn afresh. */
   const [spot, setSpot] = useState<{ page: string | null; writing: boolean }>();
   const place = placeById(book?.place);
@@ -104,6 +105,10 @@ export function OpenBook({ id, page, onClose }: Props) {
           reading={spot && !spot.writing}
           savePage={async (pageId, change) => savePage(book.id, pageId, change, replaced)}
           turned={async (pageId, writing) => setSpot({ page: pageId, writing })}
+          saveState={saveState}
+          // If it can't be saved, the check says so.
+          saveNow={async () => settleHere().catch(() => {})}
+          wrote={async () => noteWriting()}
           pickMedia={pickMedia}
           loadPreview={(mediaId) => loadPreview(book.id, mediaId)}
           openMedia={async (mediaId) => {

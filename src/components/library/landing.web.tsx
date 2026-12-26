@@ -7,21 +7,27 @@ import { Covers } from '@/components/landing/covers';
 import { Finish } from '@/components/landing/finish';
 import { Guides } from '@/components/landing/guides';
 import { Mascot } from '@/components/landing/mascot';
+import { Music } from '@/components/landing/music';
 import { Opening } from '@/components/landing/opening';
 import { Places } from '@/components/landing/places';
 import { Reading } from '@/components/landing/reading';
 import { Share } from '@/components/landing/share';
 import { Start, StartShort, Steps } from '@/components/landing/start';
 import { createStory } from '@/components/landing/story';
+import { Templates } from '@/components/landing/templates';
+import { Together } from '@/components/landing/together';
 import { LEAVES, STALK } from '@/lib/papyr-mark';
 
 const WORDMARK = file(require('@/assets/images/papyr-wordmark.png'));
 const PARTS = [
   ['covers', 'Covers'],
-  ['guides', 'Guided journals'],
+  ['together', 'Together'],
+  ['templates', 'Templates'],
+  ['guides', 'Guided'],
   ['places', 'Places'],
   ['reading', 'PDFs'],
   ['share', 'Sharing'],
+  ['music', 'Music'],
 ];
 
 const CALM = '(prefers-reduced-motion: reduce)';
@@ -69,10 +75,13 @@ export function Landing() {
         <main>
         <Opening story={story} download={<Start />} />
         <Covers story={story} />
+        <Together />
+        <Templates story={story} still={calm} />
         <Guides story={story} still={calm} />
         <Places story={story} still={calm} />
         <Reading story={story} />
         <Share />
+        <Music />
         </main>
         <Finish download={<Start />} />
       </div>

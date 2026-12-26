@@ -7,7 +7,7 @@ import { currentAccount, justSignedIn, logOut, server, subscribe as onAccount } 
 import { keepSaved, loadSaved } from '@/lib/browser-store';
 import { Carrier, NoRoom, type Mark, type Parcel } from '@/lib/carrier';
 import { cleanBook, cleanReader, cleanShelves } from '@/lib/clean';
-import { newPage, withBlankEnd } from '@/lib/migrate';
+import { hasBlankEnd, newPage, withBlankEnd } from '@/lib/migrate';
 import { isBlank, mediaIds, type Book, type Media, type Page, type Reader, type Shelf } from '@/lib/model';
 import { PAGE, Refused, Saver, sum, type Here, type Item, type Row, type State, type There } from '@/lib/saver';
 import { amend, deleteBook, everything, keepFetched, pictureToShare, ready, refreshHere, setOwner, setThrown, settleHere, subscribe as onChange, thrownOut, TOO_BIG, videoToShare } from '@/lib/store';
@@ -26,7 +26,7 @@ const LOOK = ['title', 'cloth', 'ink', 'createdAt', 'shelfId', 'guideId', 'cover
 const bare = ({ id, kind, width, height }: Media) => ({ id, kind, width, height });
 const asks = (n: Page['doc']): boolean => n?.type === 'prompt' || !!n?.content?.some(asks);
 /** An empty page at the end is only somewhere to write next. Every device adds its own. */
-const isSpare = (p: Page) => isBlank(p) && !p.printed && !asks(p.doc);
+const isSpare = (p: Page) => isBlank(p) && (!!p.spare || (!p.printed && !asks(p.doc)));
 
 const sheets = new WeakMap<Page, object>();
 function sheet(p: Page) {
@@ -97,8 +97,8 @@ function bookOf(id: string, { parts, order }: Item, old: Book | undefined, me: s
     return have && sum(sheet(have)) === sum(part) ? have : { ...part, media: part.media.map(placed) };
   });
   const spare = old?.pages.at(-1);
-  if (spare && isSpare(spare) && !order.includes(spare.id) && !(pages.length && isBlank(pages[pages.length - 1]))) pages.push(spare);
-  return { ...look, id, pages: look.together ? (old?.pages ?? [newPage()]) : withBlankEnd(pages), saved: me };
+  if (spare && isSpare(spare) && !order.includes(spare.id) && !hasBlankEnd(pages)) pages.push(spare);
+  return { ...look, id, pages: look.together ? (old?.pages ?? [newPage()]) : withBlankEnd(pages, look.guideId), saved: me };
 }
 
 function hereFor(me: string, arrived: { together: boolean }): Here {

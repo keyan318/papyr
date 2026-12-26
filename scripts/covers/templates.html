@@ -1,0 +1,83 @@
+<!DOCTYPE html><meta charset=utf-8><!-- The covers of the journal templates. Drawn by templates.mjs, which opens this at #<id>. -->
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wdth,wght@0,62..125,900;1,62..125,900&family=Fredoka:wght@500;600&family=JetBrains+Mono:wght@500;700&family=Fraunces:opsz,wght@144,600&display=block">
+<style>
+*{box-sizing:border-box;margin:0}body{overflow:hidden}
+.c{position:relative;width:828px;height:1200px;overflow:hidden;display:none}.c:target{display:block}
+.c>*{position:absolute}svg{inset:0;width:828px;height:1200px}
+h1{font-weight:400;left:112px;right:50px}
+#gym-progress{background:#20242e;color:#f6f1e4;font-family:Anton;text-transform:uppercase}
+#running-progress{background:#cf4f33;color:#fff6ea;font-family:Archivo;text-transform:uppercase}
+#coding-notes{background:#4b3a8f;color:#fff;font-family:'JetBrains Mono'}
+#brain-dump{background:#ffb8c6;color:#2a1a4a;font-family:Fredoka}
+#learning-log{background:#f3e7c9;color:#17483c;font-family:Fraunces}
+</style>
+
+<div class=c id=gym-progress><svg viewBox="0 0 828 1200" id=bars></svg>
+ <h1 style="top:64px;font-size:190px;line-height:1.2;letter-spacing:.01em">Gym<br><span style="display:block;margin-top:-34px;font-size:150px;color:#f3b52f">Progress</span></h1></div>
+
+<div class=c id=running-progress><svg viewBox="0 0 828 1200" id=track></svg>
+ <h1 style="top:76px;font-size:104px;line-height:.96;font-weight:900;font-style:italic;font-stretch:88%;letter-spacing:-.02em">Running<br>progress</h1></div>
+
+<div class=c id=coding-notes>
+ <svg viewBox="0 0 828 1200"><path d="M0 760H828V1200H0Z" fill=#3c2d78 />
+ <rect x=128 y=486 width=620 height=560 rx=34 fill=#1d1637 opacity=.35 /><rect x=112 y=466 width=620 height=560 rx=34 fill=#2b2b33 />
+ <g fill=none stroke-width=7 stroke=#f2f2f2 stroke-linecap=round stroke-linejoin=round><path d="M168 512l-18 17 18 17M206 512l18 17-18 17M192 506l-10 46"/></g><rect x=246 y=521 width=120 height=16 rx=8 fill=#f2f2f2 />
+ <g id=lines></g></svg>
+ <h1 style="top:92px;font-size:112px;line-height:1.1;font-weight:700;letter-spacing:-.05em">Coding<br><span style="color:#ffd35c;font-size:81px">documentation</span></h1></div>
+
+<div class=c id=brain-dump><svg viewBox="0 0 828 1200">
+ <!-- Everything on its way down, from the tipped-out head to the open pages. -->
+ <path d="M0 1010H828V1200H0Z" fill=#ff8fa6 />
+ <g stroke=#2a1a4a stroke-width=9 stroke-linejoin=round stroke-linecap=round>
+  <g fill=#fffaf0><path d="M428 1112C350 1052 230 1044 128 1070V962C232 936 352 944 428 1002Z"/><path d="M428 1112C506 1052 626 1044 728 1070V962C624 936 504 944 428 1002Z"/></g>
+  <path fill=none d="M128 1070v26c104-26 224-18 300 40 76-58 196-66 300-40v-26" />
+  <path fill=none stroke-width=6 stroke=#c9a7d8 d="M168 996c78-12 150-4 212 28M168 1028c78-12 150-4 212 28M476 1024c62-32 134-40 212-28M476 1056c62-32 134-40 212-28"/>
+ </g>
+ <g transform="translate(560 500) rotate(9) scale(.94)" stroke=#2a1a4a stroke-width=10 stroke-linejoin=round stroke-linecap=round>
+  <path fill=#8a5be0 d="M-150 74C-196 66 -212 14 -182 -18C-196 -64 -154 -104 -112 -94C-96 -136 -40 -148 -10 -118C22 -150 80 -140 98 -102C144 -110 184 -70 172 -26C206 4 192 60 150 70C136 104 88 112 62 90C34 116 -20 114 -42 90C-74 114 -132 110 -150 74Z"/>
+  <g fill=none stroke-width=8><path d="M-10 -118C-2 -96 -14 -78 -34 -74M-112 -94C-92 -88 -82 -72 -88 -54M98 -102C80 -92 74 -74 84 -58M172 -26C150 -32 132 -24 126 -8M-182 -18C-160 -26 -142 -18 -134 0M-42 90C-46 74 -38 60 -22 56M62 90C62 72 74 62 92 62M20 -86C36 -76 40 -58 30 -44M-150 74C-146 56 -134 46 -116 46"/></g>
+  <circle cx=-52 cy=2 r=10 fill=#2a1a4a stroke=none /><circle cx=42 cy=2 r=10 fill=#2a1a4a stroke=none /><ellipse cx=-5 cy=30 rx=17 ry=20 fill=#2a1a4a stroke=none />
+ </g>
+ <g fill=none stroke=#ff8fa6 stroke-width=12 stroke-linecap=round><path d="M430 610v60M650 622v84M545 630v44M690 740v60M352 640v50M345 720v30"/></g>
+ <g fill=none stroke=#2a1a4a stroke-width=9 stroke-linecap=round stroke-linejoin=round>
+  <path transform="translate(-154 292)" d="M352 560c-52-30-92 34-44 54s86-42 38-66-104 44-50 80 96-18 70-50"/>
+  <g transform="translate(214 700) rotate(-14)"><rect x=-52 y=-36 width=104 height=72 rx=8 fill=#fffaf0 /><path d="M-52 -30L0 10L52 -30"/></g>
+  <g transform="translate(452 736) rotate(12)"><circle r=50 fill=#ffd35c /><path d="M0 -26V0L18 14M-40 -44l-14-10M40 -44l14-10"/></g>
+  <g transform="translate(288 826) rotate(10)"><path fill=#6fd3c1 d="M-52 -52H52V24L24 52H-52Z"/><path d="M52 24H24V52M-28 -22H26M-28 6H6"/></g>
+  <g transform="translate(588 806) rotate(-10)"><path fill=#ff5d73 d="M0 44C-70 0 -46 -48 -16 -40C-6 -38 0 -28 0 -22C0 -28 6 -38 16 -40C46 -48 70 0 0 44Z"/></g>
+  <g transform="translate(446 886) rotate(-10)"><path fill=#fffaf0 d="M-46 -34H46a14 14 0 0 1 14 14V14a14 14 0 0 1-14 14H4l-24 24V28H-46a14 14 0 0 1-14-14V-20a14 14 0 0 1 14-14Z"/><path d="M-26 -4h.1M0 -4h.1M26 -4h.1" stroke-width=14 /></g>
+ </g>
+ <g font-family=Fredoka font-weight=600 fill=#2a1a4a><text x=150 y=600 font-size=92 transform="rotate(-12 150 600)">?</text><text x=690 y=900 font-size=84 transform="rotate(14 690 900)">!</text></g>
+</svg><h1 style="top:70px;font-size:150px;line-height:.92;font-weight:600;letter-spacing:-.02em">Brain<br>dump</h1></div>
+
+<div class=c id=learning-log><svg viewBox="0 0 828 1200">
+ <path d="M0 1010H828V1200H0Z" fill=#e2a13a />
+ <g id=plant><path d="M428 964C424 800 440 700 424 560" fill=none stroke=#17483c stroke-width=16 stroke-linecap=round />
+ <g fill=#2f8a63><path d="M428 836C330 838 262 790 238 700C340 696 414 742 428 836Z"/><path d="M430 756C520 752 590 700 610 612C514 612 442 662 430 756Z" fill=#4fae7c /><path d="M430 664C352 660 300 616 284 544C364 546 420 590 430 664Z" fill=#4fae7c /></g>
+ <g fill=none stroke=#f3e7c9 stroke-width=5 stroke-linecap=round opacity=.7><path d="M420 826C372 794 318 748 268 716M438 746C486 712 540 668 588 630M424 654C388 626 346 592 310 562"/></g>
+ <circle cx=424 cy=508 r=74 fill=#f7c548 /><path d="M396 564h56v26a14 14 0 0 1-14 14h-28a14 14 0 0 1-14-14Z" fill=#17483c /><path d="M402 512l14 18 10-24 10 24 14-18M416 532v32M436 532v32" fill=none stroke=#17483c stroke-width=6 stroke-linecap=round stroke-linejoin=round />
+ <g stroke=#e2a13a stroke-width=9 stroke-linecap=round><path d="M424 400v-34M322 442l-24-22M526 442l24-22M302 516h-32M546 516h32"/></g></g>
+ <path d="M428 1080C340 1014 214 1004 104 1034V896C216 868 344 880 428 946C512 880 640 868 752 896V1034C642 1004 516 1014 428 1080Z" fill=#fffaf0 />
+ <path d="M428 946V1080C340 1014 214 1004 104 1034V896C216 868 344 880 428 946Z" fill=#efe3c6 />
+ <path d="M104 1034v24c110-30 236-20 324 46 88-66 214-76 324-46v-24c-110-30-236-20-324 46-88-66-214-76-324-46Z" fill=#17483c />
+ <g fill=none stroke=#b9a878 stroke-width=6 stroke-linecap=round><path d="M150 928c82-14 162-4 232 36M150 964c82-14 162-4 232 36M474 964c70-40 150-50 232-36M474 1000c70-40 150-50 232-36"/></g>
+</svg><h1 style="top:76px;font-size:130px;line-height:.98;font-weight:600;letter-spacing:-.03em">Learning<br><span style="font-size:90px">journal</span></h1></div>
+
+<script>
+const $=i=>document.getElementById(i);let s='';
+// Four bars, each heavier than the one under it. The plates have the colours they have in a real gym.
+const P={r:['#d8392b',104],b:['#2d62c9',104],y:['#f3b52f',88],g:['#2f9e5b',72],w:['#f6f1e4',54]};
+[['g','w'],['y','g'],['b','y','g'],['r','r','b','y']].forEach((ps,i)=>{const y=1096-i*158,k=.68;
+ s+=`<rect x="60" y="${y-8}" width="768" height="16" rx="8" fill="#aab2c0"/><rect x="250" y="${y-11}" width="356" height="22" rx="4" fill="#cfd5de"/>`;
+ ps.forEach((p,j)=>{const[c,h]=P[p],H=h*k,w=34;for(const x of[244-w-j*(w+5),612+j*(w+5)])s+=`<rect x="${x}" y="${y-H}" width="${w}" height="${H*2}" rx="9" fill="${c}"/><rect x="${x+6}" y="${y-H+9}" width="6" height="${H*2-18}" rx="3" fill="#fff" opacity=".28"/>`});
+ const e=ps.length*(39);for(const x of[244-e-15,612+e-1])s+=`<rect x="${x}" y="${y-17}" width="16" height="34" rx="4" fill="#79839a"/>`});$('bars').innerHTML=s;
+// The bend of a running track, with one lane run.
+s='<path d="M103 1240V1080A765 765 0 0 1 868 315V1240Z" fill="#b8402a"/>';
+const lane=r=>`M${868-r} 1240V${1080-r*0+0}A${r} ${r} 0 0 1 868 ${1080-r}`;
+[710,600,490,380,270].forEach(r=>s+=`<path d="${lane(r)}" fill="none" stroke="#fff6ea" stroke-width="8"/>`);
+s+=`<path d="${lane(655)}" fill="none" stroke="#ffcf4a" stroke-width="30" stroke-linecap="round" stroke-dasharray="1130 4000" stroke-dashoffset="-60"/>`;
+s+='<path d="M868 1240V1080A0 0 0 0 1 868 1080V810A270 270 0 0 0 598 1080V1240Z" fill="#2e7d5b"/><path d="M868 810A270 270 0 0 0 598 1080V1240" fill="none" stroke="#fff6ea" stroke-width="8"/>';
+$('track').innerHTML=s+'<g id="runner"></g>';
+const C={p:'#f7a8c4',v:'#c9b0ff',g:'#86d99f',o:'#f5ad7c',w:'#f2f2f2'};s='';
+[[0,'p90 v150'],[1,'p70 v110 w40 o60'],[1,'v130 g230'],[2,'p60 v150 o80'],[3,'v110 g190'],[2,'p80'],[3,'v90 w60 o70'],[0,'v170 w60']].forEach(([d,l],i)=>{let x=152+d*44;l.split(' ').forEach(t=>{const w=+t.slice(1);s+=`<rect x="${x}" y="${600+i*50}" width="${w}" height="20" rx="10" fill="${C[t[0]]}"/>`;x+=w+16})});$('lines').innerHTML=s;
+</script>

@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Streak } from '@/components/library/streak';
 import { Mark } from '@/components/onboarding/leaf-opening';
 import { ink, paper } from '@/lib/colors';
 
@@ -14,6 +15,9 @@ export function TopBar() {
         <Mark size={28} color={ink} />
         <Image source={require('@/assets/images/papyr-wordmark.png')} tintColor={ink} contentFit="contain" style={styles.name} />
       </View>
+      <View style={styles.streak}>
+        <Streak small />
+      </View>
     </View>
   );
 }
@@ -21,6 +25,7 @@ export function TopBar() {
 const styles = StyleSheet.create({
   bar: { backgroundColor: paper, alignItems: 'center', paddingBottom: 8 },
   logo: { height: 32, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  streak: { position: 'absolute', right: 20, bottom: 8 },
   // The picture has empty room above the letters.
   name: { width: 80, height: 32, marginTop: -6 },
 });

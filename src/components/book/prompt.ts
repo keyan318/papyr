@@ -2,6 +2,7 @@ import { mergeAttributes, Node, type Editor } from '@tiptap/core';
 import { Plugin, Selection, TextSelection } from '@tiptap/pm/state';
 
 import { questionNodes } from '@/lib/guided';
+import { isTracker } from '@/lib/trackers';
 
 /** A question printed on the page. It can't be typed into; tapping it puts the caret on the line below. */
 export const Prompt = Node.create({
@@ -27,13 +28,13 @@ export const Prompt = Node.create({
   },
   renderText: ({ node }) => node.attrs.text,
   addKeyboardShortcuts() {
-    // Holding the delete key down stops at a question instead of rubbing it out.
+    // Holding the delete key down stops at a question or a tracker instead of rubbing it out.
     const beside = (before: boolean) => () => {
       const { selection, doc } = this.editor.state;
       const { $from, empty } = selection;
       if (!empty || $from.depth !== 1 || $from.parentOffset !== (before ? 0 : $from.parent.content.size)) return false;
       const next = before ? doc.resolve($from.before()).nodeBefore : doc.resolve($from.after()).nodeAfter;
-      return next?.type.name === 'prompt';
+      return next?.type.name === 'prompt' || isTracker(next?.type.name);
     };
     return { Backspace: beside(true), Delete: beside(false) };
   },

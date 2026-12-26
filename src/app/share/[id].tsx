@@ -14,6 +14,7 @@ import { pickSong } from '@/lib/pick-song';
 import { plainText, written } from '@/lib/print';
 import { linkUrl, publishBook, sendLink, unpublishBook } from '@/lib/publish';
 import { shareBook } from '@/lib/share';
+import { calendarCounts } from '@/lib/trackers';
 import { finishBook, setSong, useBook, useReader } from '@/lib/store';
 
 /** The start of what's on a page, so it's clear what would be shared. */
@@ -36,7 +37,7 @@ export default function ShareScreen() {
   const account = useAccount();
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
-  const pages = (book?.pages ?? []).map((page, i) => ({ page, number: i + 1 })).filter(({ page }) => !isBlank(page));
+  const pages = (book?.pages ?? []).map((page, i) => ({ page, number: i + 1 })).filter(({ page }) => !isBlank(page) || calendarCounts(page, book?.pages ?? []));
   const chosen = pages.filter(({ page }) => !kept.includes(page.id));
   const toggle = (pageId: string) => setKept((k) => (k.includes(pageId) ? k.filter((x) => x !== pageId) : [...k, pageId]));
 

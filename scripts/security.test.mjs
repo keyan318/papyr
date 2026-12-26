@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { cleanBook, cleanDoc, cleanEdition, cleanFileType, cleanReader, cleanShelves } from '../src/lib/clean.ts';
+import './resolve-ts.mjs';
+const { cleanBook, cleanDoc, cleanEdition, cleanFileType, cleanReader, cleanShelves } = await import('../src/lib/clean.ts');
 
 const text = (t, marks) => ({ type: 'text', ...(marks && { marks }), text: t });
 const doc = (...content) => ({ type: 'doc', content });

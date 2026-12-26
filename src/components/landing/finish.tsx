@@ -72,6 +72,7 @@ export function Finish({ download }: { download: ReactNode }) {
         <details>
           <summary>About the guided journals and pictures</summary>
           <p>Journals marked “Inspired by” were written for Papyr from ideas those people have shared in books, podcasts and videos. They didn’t write them, and naming them doesn’t mean they endorse Papyr.</p>
+          <p>The exercises in the gym template come from Free Exercise DB, which is in the public domain. Papyr isn’t connected to Strava; you add your own screenshots.</p>
           <p>Cover paintings are public-domain works from The Met’s Open Access collection.</p>
           <ul>
             {GUIDES.filter((g) => GUIDE_ART[g.id].portrait).map((g) => (

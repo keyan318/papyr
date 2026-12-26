@@ -6,6 +6,7 @@ import { GuideRow } from '@/components/library/guide-row';
 import { Body, Button, Heading } from '@/components/library/ui';
 import { paper } from '@/lib/colors';
 import { GUIDES, TOPICS } from '@/lib/guided';
+import { TEMPLATES } from '@/lib/templates';
 import { useWide } from '@/lib/wide';
 
 /** Every guided journal, one ledge to a subject. */
@@ -20,6 +21,13 @@ export default function GuidedScreen() {
         </View>
       )}
       <ScrollView contentContainerStyle={wide ? [styles.wide, { paddingHorizontal: edge - 20 }] : { paddingBottom: insets.bottom + 32 }}>
+        <View style={styles.head}>
+          <Heading>Journal templates</Heading>
+          <Body>Set up for one purpose, with each new page ready to fill in.</Body>
+        </View>
+        <View style={[styles.templates, wide && styles.wideTemplates]}>
+          <GuideRow last={wide} guides={TEMPLATES} />
+        </View>
         <View style={styles.head}>
           <Heading>Guided journals</Heading>
           <Body>Pick one to see its questions before you start.</Body>
@@ -42,5 +50,7 @@ const styles = StyleSheet.create({
   wide: { paddingTop: 26, paddingBottom: 36, width: '100%', maxWidth: 1312, alignSelf: 'center' },
   cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 14, marginHorizontal: 20 },
   card: { flexGrow: 1, flexShrink: 1, minWidth: 0, borderRadius: 24, overflow: 'hidden', backgroundColor: '#C6D4DF' },
+  templates: { paddingBottom: 20 },
+  wideTemplates: { marginHorizontal: 20, marginBottom: 28, paddingBottom: 0, borderRadius: 24, overflow: 'hidden', backgroundColor: '#C6D4DF' },
   head: { paddingHorizontal: 20, paddingBottom: 8, gap: 4 },
 });

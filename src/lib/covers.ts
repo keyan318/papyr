@@ -45,6 +45,11 @@ export const GUIDE_ART: Record<string, GuideArt> = {
   'quiet-mind': { image: require('@/assets/covers/guides/quiet-mind.jpg'), cloth: '#0A0A0B', ink: '#E9E9E7', portrait: 'Portrait by Elias Bizannes, CC BY-SA 2.0, cropped and in black and white' },
   'lifes-task': { image: require('@/assets/covers/guides/lifes-task.jpg'), cloth: '#0C0B09', ink: '#C9AC3F' },
   'anti-vision': { image: require('@/assets/covers/guides/anti-vision.jpg'), cloth: '#050505', ink: white },
+  'gym-progress': { image: require('@/assets/covers/guides/gym-progress.jpg'), cloth: '#20242E', ink: '#F6F1E4' },
+  'running-progress': { image: require('@/assets/covers/guides/running-progress.jpg'), cloth: '#CF4F33', ink: '#FFF6EA' },
+  'coding-notes': { image: require('@/assets/covers/guides/coding-notes.jpg'), cloth: '#4B3A8F', ink: white },
+  'brain-dump': { image: require('@/assets/covers/guides/brain-dump.jpg'), cloth: '#FFB8C6', ink: '#2A1A4A' },
+  'learning-log': { image: require('@/assets/covers/guides/learning-log.jpg'), cloth: '#F3E7C9', ink: '#17483C' },
   marcus: { image: require('@/assets/covers/guides/marcus.jpg'), cloth: '#123F42', ink: '#F4F1E8' },
   'feels-good': { image: require('@/assets/covers/guides/feels-good.jpg'), cloth: '#1F9D6B', ink: '#0F1430' },
 };

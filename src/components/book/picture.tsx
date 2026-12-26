@@ -1,8 +1,10 @@
-import { mergeAttributes, Node } from '@tiptap/core';
+import { mergeAttributes, Node, type Editor } from '@tiptap/core';
+import { NodeSelection } from '@tiptap/pm/state';
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react';
 import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 
 import { Icon } from '@/components/book/icons';
+import { pictureNode, type Placed } from '@/lib/model';
 
 /** Wider than this and there's no useful room for words beside the picture. */
 const WRAP_LIMIT = 0.62;
@@ -126,3 +128,16 @@ export const Picture = Node.create({
     return ReactNodeViewRenderer(PictureView, { stopEvent: ({ event }) => !event.type.startsWith('drag') });
   },
 });
+
+/** Sets pictures in here, in place of anything between `from` and `to`, with the first one selected. */
+export function insertPicturesAt(editor: Editor, items: Placed[], range: { from: number; to: number }) {
+  const at = range.from;
+  editor
+    .chain()
+    .insertContentAt(range, items.map(pictureNode))
+    .command(({ tr }) => {
+      if (tr.doc.nodeAt(at)?.type.name === 'picture') tr.setSelection(NodeSelection.create(tr.doc, at));
+      return true;
+    })
+    .run();
+}
