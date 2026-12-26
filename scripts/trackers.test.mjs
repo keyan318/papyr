@@ -1,5 +1,6 @@
 /** Whether what's logged in a template's journal is counted, kept and copied as it should be. Run with: npm test */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as Y from 'yjs';
 
@@ -10,7 +11,8 @@ const { isBlank } = await import('../src/lib/model.ts');
 const { guessLanguage, pieces } = await import('../src/lib/paint-code.ts');
 const { fill, readPages } = await import('../src/lib/room-doc.ts');
 const { TEMPLATES } = await import('../src/lib/templates.ts');
-const { calendarCounts, isLifts, lastTime, linesOf, logsIn, monthDays, paceOf, settled, setsText, typedAmount, weeksOf } = await import('../src/lib/trackers.ts');
+const { PROGRAMS } = await import('../src/lib/programs.ts');
+const { calendarCounts, draw, isLifts, isPlan, isTimed, lastTime, linesOf, logsIn, loggedAmount, monthDays, nextDay, paceOf, planIn, settled, setOut, setsText, typedAmount, weeksOf } = await import('../src/lib/trackers.ts');
 
 const doc = (...content) => ({ type: 'doc', content });
 const page = (id, ...content) => ({ id, createdAt: new Date(2026, 8, 1).getTime(), title: '', media: [], doc: doc(...content) });
@@ -99,4 +101,54 @@ test('painted code is the same code', () => {
   assert.equal(guessLanguage('const a = 1;'), 'javascript');
   assert.equal(guessLanguage('{"a": 1}'), 'json');
   assert.equal(guessLanguage('hello there'), undefined);
+});
+
+const planOf = ({ name, days }) => ({ name, days });
+const following = (p) => ({ type: 'calendar', attrs: { sport: 'gym', tally: null, plan: JSON.stringify(planOf(p)) } });
+const PPL = PROGRAMS.find((p) => p.name === 'Push Pull Legs');
+const trained = (day, part, w = '60', r = '8') => ({ type: 'workout', attrs: { day, unit: 'kg', part: part.name, lifts: JSON.stringify(setOut(part).map((l, i) => (i ? l : { ...l, sets: [{ w, r }] }))) } });
+
+test('every program is whole, and asks only for exercises that are in the list', () => {
+  const known = new Map(JSON.parse(readFileSync(new URL('../src/lib/exercises.json', import.meta.url), 'utf8')).map(([name, , gear]) => [name, gear]));
+  for (const p of PROGRAMS) {
+    assert.ok(isPlan(JSON.stringify(planOf(p))), p.name);
+    assert.equal(new Set(p.days.map((d) => d.name)).size, p.days.length, p.name);
+    for (const d of p.days) {
+      assert.ok(d.lifts.length >= 5, `${p.name}, ${d.name}`);
+      assert.equal(new Set(d.lifts.map((l) => l.name)).size, d.lifts.length, `${p.name}, ${d.name}`);
+      assert.ok(isLifts(JSON.stringify(setOut(d))));
+      for (const l of d.lifts) assert.ok(p.place === 'home' ? known.get(l.name) === 'body weight' : known.has(l.name), `${p.name}: ${l.name}`);
+    }
+  }
+  for (const name of ['Push Pull Legs', 'Bro Split', 'Upper Lower', 'Anterior Posterior']) assert.ok(PROGRAMS.some((p) => p.place === 'gym' && p.name === name), name);
+});
+
+test('a day set out from a program isn’t a workout until something is written on it', () => {
+  const waiting = { type: 'workout', attrs: { day: null, unit: 'kg', part: 'Push', lifts: JSON.stringify(setOut(PPL.days[0])) } };
+  assert.equal(logsIn([page('w', waiting)], 'gym').length, 0);
+  assert.equal(loggedAmount(waiting), 0);
+  assert.deepEqual(settled([waiting], []), []);
+  const done = trained('2026-09-02', PPL.days[0]);
+  assert.equal(logsIn([page('w', done)], 'gym').length, 1);
+  // Only what was done is in a copy.
+  assert.equal(draw(done, () => []).filter((d) => d[1].class === 'bk-done').length, 1);
+  assert.deepEqual(cleanDoc(doc(done)), doc(done));
+  assert.ok(isTimed('30–60 sec') && isTimed('45s') && !isTimed('8–12') && !isTimed(undefined));
+  assert.equal(setsText([{ w: '', r: '45' }], 'kg', '30–60 sec'), '45 sec');
+});
+
+test('the program goes round, stays with its journal, and is left out of copies', () => {
+  const front = { ...page('front', following(PPL)), title: 'Training calendar', printed: 'Training calendar' };
+  const plan = planIn([front]);
+  assert.deepEqual(plan, planOf(PPL));
+  const [push, pull, legs] = PPL.days;
+  assert.equal(nextDay(plan, [], 'x'), 0);
+  assert.equal(nextDay(plan, logsIn([page('a', trained('2026-09-01', push))], 'gym'), 'x'), 1);
+  assert.equal(nextDay(plan, logsIn([page('a', trained('2026-09-01', pull)), page('b', trained('2026-09-02', legs))], 'gym'), 'x'), 0);
+  const room = new Y.Doc();
+  fill(room, { id: 'g', title: 'Gym', cloth: '#20242E', ink: '#F6F1E4', createdAt: 1, pages: [front] });
+  assert.deepEqual(planIn(readPages(room, [])), plan);
+  assert.deepEqual(cleanDoc(front.doc), front.doc);
+  assert.equal(settled(front.doc.content, [front, page('a', trained('2026-09-01', push))])[0].attrs.plan, null);
+  for (const bad of ['{}', '[]', JSON.stringify({ name: 'x', days: [{ name: 'd', lifts: [{ name: 'x', sets: 1e9, goal: '' }] }] }), JSON.stringify({ ...planOf(PPL), html: 'x' })]) assert.ok(!isPlan(bad), bad);
 });

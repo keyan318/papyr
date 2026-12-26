@@ -9,16 +9,21 @@ export type WeightUnit = 'kg' | 'lb';
 export type FarUnit = 'km' | 'mi';
 /** Kept as they were typed, so "62." isn't rubbed out on its way to "62.5". */
 export type WorkSet = { w: string; r: string };
-export type Lift = { name: string; sets: WorkSet[] };
+/** `goal` is what a program asks of each set, such as "8–12" or "30 sec". Only what came from a program has one. */
+export type Lift = { name: string; sets: WorkSet[]; goal?: string };
+/** A program to train by, as it's kept on the calendar: its days in order, and what's done on each. */
+export type PlanLift = { name: string; sets: number; goal: string };
+export type PlanDay = { name: string; lifts: PlanLift[] };
+export type Plan = { name: string; days: PlanDay[] };
 export type Sport = 'gym' | 'run';
 /** What a calendar shows once it's in a copy, away from the pages it was counted from. */
 export type Tally = { days: string[]; lines: string[] };
 
 /** What each kind of node starts out with. */
 export const BLANK = {
-  workout: { day: null, unit: 'kg', lifts: '[]' },
+  workout: { day: null, unit: 'kg', lifts: '[]', part: null },
   run: { day: null, unit: 'km', distance: '', seconds: 0, effort: null },
-  calendar: { sport: 'gym', tally: null },
+  calendar: { sport: 'gym', tally: null, plan: null },
   codeCard: { code: '', language: 'python' },
   slot: { text: '' },
 } as const;
@@ -27,8 +32,9 @@ export const isTracker = (type: unknown): type is Tracker => typeof type === 'st
 
 export const EFFORTS = ['Easy', 'Steady', 'Hard', 'Race'];
 export const LONGEST_CODE = 50_000;
-const MOST_LIFTS = 60;
-const MOST_SETS = 40;
+export const MOST_LIFTS = 60;
+export const MOST_SETS = 40;
+export const MOST_DAYS = 14;
 
 /* ---- Checks. clean.ts uses these on whatever comes from outside. ---- */
 
@@ -51,8 +57,13 @@ export function isLifts(text: unknown): boolean {
   return (
     Array.isArray(lifts) &&
     lifts.length <= MOST_LIFTS &&
-    lifts.every((l) => onlyHas(l, ['name', 'sets']) && isShort(l.name, 80) && Array.isArray(l.sets) && l.sets.length <= MOST_SETS && l.sets.every((s) => onlyHas(s, ['w', 'r']) && isAmount(s.w) && isAmount(s.r)))
+    lifts.every((l) => (onlyHas(l, ['name', 'sets']) || (onlyHas(l, ['name', 'sets', 'goal']) && isShort(l.goal, 12))) && isShort(l.name, 80) && Array.isArray(l.sets) && l.sets.length <= MOST_SETS && l.sets.every((s) => onlyHas(s, ['w', 'r']) && isAmount(s.w) && isAmount(s.r)))
   );
+}
+export function isPlan(text: unknown): boolean {
+  const p = read(text);
+  const isPlanLift = (l: unknown) => onlyHas(l, ['name', 'sets', 'goal']) && isShort(l.name, 80) && Number.isInteger(l.sets) && Number(l.sets) >= 0 && Number(l.sets) <= MOST_SETS && isShort(l.goal, 12);
+  return onlyHas(p, ['name', 'days']) && isShort(p.name, 60) && Array.isArray(p.days) && p.days.length <= MOST_DAYS && p.days.every((d) => onlyHas(d, ['name', 'lifts']) && isShort(d.name, 40) && Array.isArray(d.lifts) && d.lifts.length <= MOST_LIFTS && d.lifts.every(isPlanLift));
 }
 export function isTally(text: unknown): boolean {
   const t = read(text);
@@ -60,12 +71,17 @@ export function isTally(text: unknown): boolean {
 }
 
 export const liftsOf = (text: unknown): Lift[] => (isLifts(text) ? (read(text) as Lift[]) : []);
+export const planOf = (text: unknown): Plan | null => (isPlan(text) ? (read(text) as Plan) : null);
 const tallyOf = (text: unknown): Tally => (isTally(text) ? (read(text) as Tally) : { days: [], lines: [] });
+
+/** What a program put on the page isn't done until something is written beside it. What the reader added themselves is. */
+export const isDone = (l: Lift) => l.goal === undefined || l.sets.some((s) => s.w || s.r);
+const doneIn = (n: DocNode) => liftsOf(n.attrs?.lifts).filter(isDone);
 
 /** Whether the reader has put anything into it. A calendar only ever counts what's on other pages. */
 export function isLogged(n: DocNode): boolean {
   const a = n.attrs ?? {};
-  if (n.type === 'workout') return liftsOf(a.lifts).length > 0;
+  if (n.type === 'workout') return doneIn(n).length > 0;
   if (n.type === 'run') return Number(a.distance) > 0 || Number(a.seconds) > 0;
   return n.type === 'codeCard' && typeof a.code === 'string' && !!a.code.trim();
 }
@@ -74,7 +90,7 @@ export function isLogged(n: DocNode): boolean {
 export function loggedAmount(n: DocNode): number {
   const a = n.attrs ?? {};
   if (n.type === 'codeCard') return String(a.code ?? '').length;
-  if (n.type === 'workout') return liftsOf(a.lifts).reduce((sum, l) => sum + 1 + l.sets.reduce((m, s) => m + s.w.length + s.r.length, 0), 0);
+  if (n.type === 'workout') return doneIn(n).reduce((sum, l) => sum + 1 + l.sets.reduce((m, s) => m + s.w.length + s.r.length, 0), 0);
   if (n.type === 'run') return String(a.distance ?? '').length + (a.seconds ? String(a.seconds).length : 0);
   return 0;
 }
@@ -110,12 +126,14 @@ const POUND = 0.45359237;
 const inFar = (n: number, from: FarUnit, to: FarUnit) => (from === to ? n : from === 'mi' ? n * KM : n / KM);
 const inWeight = (n: number, from: WeightUnit, to: WeightUnit) => (from === to ? n : from === 'lb' ? n * POUND : n / POUND);
 
+/** Whether a set is counted in seconds instead of repetitions. */
+export const isTimed = (goal?: string) => !!goal && /\d\s*s(ec)?/i.test(goal);
 /** "60 × 8, 60 × 8, 65 × 6 kg", or "12, 10 reps" with no weight on. */
-export function setsText(sets: WorkSet[], unit: string) {
+export function setsText(sets: WorkSet[], unit: string, goal?: string) {
   const done = sets.filter((s) => s.w || s.r);
   const weighed = done.some((s) => s.w);
   const each = done.map((s) => (s.w && s.r ? `${s.w} × ${s.r}` : s.w || s.r));
-  return each.length ? `${each.join(', ')} ${weighed ? unit : 'reps'}` : '';
+  return each.length ? `${each.join(', ')} ${weighed ? unit : isTimed(goal) ? 'sec' : 'reps'}` : '';
 }
 
 /* ---- Everything logged in a journal ---- */
@@ -130,14 +148,29 @@ export function logsIn(pages: Page[], sport: Sport): Log[] {
 
 const heaviest = (l: Lift) => l.sets.reduce((most, s) => Math.max(most, Number(s.w) || 0), 0);
 /** The last time this exercise was done, on a page other than this one and no later than this day. */
-export function lastTime(logs: Log[], name: string, page: string, day: string) {
+export function lastDone(logs: Log[], name: string, page: string, day: string) {
   for (const log of logs.filter((l) => l.page !== page && l.day <= day).reverse()) {
     const lift = liftsOf(log.node.attrs?.lifts).find((l) => l.name === name);
-    const text = lift && setsText(lift.sets, String(log.node.attrs?.unit));
-    if (text) return text;
+    const unit = String(log.node.attrs?.unit);
+    const text = lift && setsText(lift.sets, unit, lift.goal);
+    if (text) return { text, unit, sets: lift.sets.filter((s) => s.w || s.r) };
   }
-  return '';
+  return null;
 }
+export const lastTime = (logs: Log[], name: string, page: string, day: string) => lastDone(logs, name, page, day)?.text ?? '';
+
+/** The program a journal is following, which its calendar keeps. */
+export function planIn(pages: Page[]) {
+  const calendar = pages.flatMap((p) => p.doc?.content ?? []).find((n) => n.type === 'calendar' && n.attrs?.sport === 'gym');
+  return planOf(calendar?.attrs?.plan);
+}
+/** Which of its days comes next: the one after the last that was trained, going round again at the end. */
+export function nextDay(plan: Plan, logs: Log[], page: string) {
+  const at = logs.filter((l) => l.page !== page).map((l) => plan.days.findIndex((d) => d.name === l.node.attrs?.part)).findLast((i) => i >= 0);
+  return at === undefined ? 0 : (at + 1) % plan.days.length;
+}
+/** A day of a program, set out to be filled in. */
+export const setOut = (day: PlanDay): Lift[] => day.lifts.map((l) => ({ name: l.name, goal: l.goal, sets: Array.from({ length: Math.max(1, l.sets) }, () => ({ w: '', r: '' })) }));
 
 export type Progress = { name: string; first: number; best: number; times: number };
 /** How the exercises done most often have grown: the first day's heaviest set, and the heaviest ever. */
@@ -202,7 +235,7 @@ export function settled(nodes: DocNode[], pages: Page[]): DocNode[] {
     const logs = logsIn(pages, n.attrs?.sport);
     if (!logs.length) return [];
     const tally: Tally = { days: [...new Set(logs.map((l) => l.day))].slice(-5000), lines: linesOf(logs, n.attrs?.sport).map((l) => l.slice(0, 200)) };
-    return [{ ...n, attrs: { ...n.attrs, tally: JSON.stringify(tally) } }];
+    return [{ ...n, attrs: { ...n.attrs, plan: null, tally: JSON.stringify(tally) } }];
   });
 }
 
@@ -210,7 +243,7 @@ export function settled(nodes: DocNode[], pages: Page[]): DocNode[] {
 export function trackerText(n: DocNode): string {
   const a = n.attrs ?? {};
   if (!isLogged(n)) return '';
-  if (n.type === 'workout') return liftsOf(a.lifts).map((l) => `${l.name} ${setsText(l.sets, a.unit)}`.trim()).join(', ');
+  if (n.type === 'workout') return doneIn(n).map((l) => `${l.name} ${setsText(l.sets, a.unit, l.goal)}`.trim()).join(', ');
   if (n.type === 'run') return runStats(a).map(([value, what]) => `${value} ${what}`).join(', ');
   return String(a.code);
 }
@@ -237,7 +270,7 @@ const MONTHS = 4;
 export function draw(n: DocNode, paint: (code: string, language: string) => Drawn[]): Drawn[] {
   const a = n.attrs ?? {};
   const day = isDay(a.day) ? [box('bk-log-day', dayName(a.day))] : [];
-  if (n.type === 'workout') return [...day, ...liftsOf(a.lifts).map((l) => box('bk-done', ['strong', {}, l.name], ['span', {}, setsText(l.sets, a.unit) || 'Done']))];
+  if (n.type === 'workout') return [...day, ...(a.part ? [box('bk-part', String(a.part))] : []), ...doneIn(n).map((l) => box('bk-done', ['strong', {}, l.name], ['span', {}, setsText(l.sets, a.unit, l.goal) || 'Done']))];
   if (n.type === 'run') return [...day, box('bk-stats', ...runStats(a).map(([value, what]) => box('bk-stat', ['strong', {}, value], ['span', {}, what])))];
   if (n.type === 'codeCard') return [box('bk-code-top', ['span', { class: 'bk-code-mark' }, '</>'], languageName(a.language)), ['pre', {}, ...paint(String(a.code ?? ''), String(a.language))]];
   if (n.type === 'calendar') {

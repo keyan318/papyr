@@ -5,7 +5,7 @@
  */
 import type { Edition, EditionPage } from './edition';
 import type { Book, Cover, DocNode, Media, Page, Reader, Shelf, Song } from './model';
-import { EFFORTS, isAmount, isDay, isLifts, isTally, LANGUAGES, LONGEST_CODE } from './trackers';
+import { EFFORTS, isAmount, isDay, isLifts, isPlan, isTally, LANGUAGES, LONGEST_CODE } from './trackers';
 
 type Loose = Record<string, unknown>;
 type Check = (v: unknown) => boolean;
@@ -35,9 +35,9 @@ const NODES: Record<string, Record<string, Check>> = {
   taskItem: { checked: (v) => typeof v === 'boolean' },
   picture: { mediaId: isId, kind: matches(/^(photo|video)$/), ratio: within(0.001, 1000), size: within(0.01, 1), align: matches(/^(left|center|right)$/) },
   prompt: { text: (v) => typeof v === 'string', by: (v) => typeof v === 'string' },
-  workout: { day: isDay, unit: matches(/^(kg|lb)$/), lifts: isLifts },
+  workout: { day: isDay, unit: matches(/^(kg|lb)$/), lifts: isLifts, part: (v) => typeof v === 'string' && v.length <= 40 },
   run: { day: isDay, unit: matches(/^(km|mi)$/), distance: isAmount, seconds: within(0, 1e6), effort: (v) => EFFORTS.includes(v as string) },
-  calendar: { sport: matches(/^(gym|run)$/), tally: isTally },
+  calendar: { sport: matches(/^(gym|run)$/), tally: isTally, plan: isPlan },
   codeCard: { code: (v) => typeof v === 'string' && v.length <= LONGEST_CODE, language: (v) => LANGUAGES.some(([id]) => id === v) },
   slot: { text: (v) => typeof v === 'string' && v.length <= 100 },
 };

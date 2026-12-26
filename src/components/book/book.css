@@ -278,6 +278,46 @@
 .bk-picker li span { font-size: 13px; color: #4a5580; }
 .bk-picker-head { padding: 12px 18px 4px; font-size: 13px; color: #4a5580; }
 
+/* Programs to train by */
+.bk-part { padding: 2px 0 4px; font-weight: 600; font-size: 15px; }
+.bk-parts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.bk-parts > span { width: 100%; font-weight: 600; }
+.bk-desk .bk-parts button { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--navy); border-radius: 8px; font-weight: 600; font-size: 14px; }
+.bk-desk .bk-parts :is(.is-next, [aria-pressed='true']) { background: var(--navy); color: #fff; }
+.bk-parts small { margin-left: 6px; font-weight: 400; font-size: 12px; }
+.bk-where { margin-top: 8px; }
+.bk-where strong { font-weight: 600; font-size: 15px; }
+.bk-where span { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.bk-desk .bk-where button { min-height: 44px; border: 1.5px solid var(--navy); border-radius: 8px; font-weight: 600; font-size: 15px; }
+.bk-desk .bk-following { width: 100%; min-height: 44px; margin-top: 4px; display: flex; align-items: center; gap: 8px; text-align: left; }
+.bk-following span { color: var(--muted); }
+.bk-following strong { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-program .bk-picker-top { justify-content: space-between; padding-left: 6px; }
+.bk-program h2 { margin: 0; padding-left: 12px; font: 400 20px 'Young Serif', Georgia, serif; }
+.bk-program-body { flex: 1; min-height: 0; padding: 4px 18px 20px; overflow: hidden auto; overscroll-behavior: contain; font-size: 14px; line-height: 20px; }
+.bk-program-body p { margin: 4px 0 0; color: #4a5580; }
+.bk-program-body input { margin: 0; border: 0; background: none; color: var(--navy); font-family: inherit; -webkit-user-select: text; user-select: text; }
+.bk-program-body input:focus { outline: 2px solid var(--navy); outline-offset: 2px; border-radius: 4px; }
+.bk-program-body .bk-program-name { width: 100%; height: 40px; padding: 0; font: 400 24px 'Young Serif', Georgia, serif; }
+.bk-places { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-bottom: 8px; padding: 3px; border-radius: 10px; background: #dfe5ef; }
+.bk-desk .bk-places button { min-height: 44px; border-radius: 8px; font-weight: 600; font-size: 15px; }
+.bk-desk .bk-places [aria-checked='true'] { background: var(--navy); color: #fff; }
+.bk-desk .bk-program-pick { width: 100%; padding: 12px 0; text-align: left; border-bottom: 1px solid #dfe5ef; }
+.bk-program-pick > * { display: block; }
+.bk-program-pick strong { font-weight: 600; font-size: 16px; line-height: 24px; }
+.bk-program-pick span { color: #4a5580; }
+.bk-program section { margin-top: 18px; }
+.bk-program-day { display: flex; align-items: center; gap: 8px; border-bottom: 1.5px solid var(--navy); }
+.bk-program-day input { flex: 1; min-width: 0; height: 40px; padding: 0; font-weight: 600; font-size: 16px; }
+.bk-program :is(.bk-program-day, .bk-program-lift span) button { flex: none; width: 40px; height: 44px; margin-right: -12px; display: grid; place-items: center; }
+.bk-program-lift { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; column-gap: 12px; padding: 4px 0; border-bottom: 1px solid #dfe5ef; }
+.bk-desk .bk-program-swap { flex: 1 1 180px; min-height: 40px; display: flex; align-items: center; gap: 5px; font-weight: 600; font-size: 14px; line-height: 18px; text-align: left; }
+.bk-program-swap svg { flex: none; }
+.bk-program-lift span { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4a5580; }
+.bk-program .bk-amount { width: 40px; border: 1.5px solid #8590b0; background: #fff; font-weight: 600; }
+.bk-desk .bk-program .is-goal { width: 86px; }
+.bk-program-foot { padding: 4px 18px 16px; border-top: 1px solid #dfe5ef; }
+
 /* Tools */
 .bk-foot { flex: none; min-height: 52px; margin-bottom: var(--bottom, 0px); position: relative; z-index: 1; }
 .bk-toolbar { display: flex; align-items: center; gap: 2px; height: 52px; padding: 0 10px; overflow: auto hidden; scrollbar-width: none; }

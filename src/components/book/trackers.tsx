@@ -1,15 +1,17 @@
 import { Node, type Editor } from '@tiptap/core';
 import type { Node as ProseNode } from '@tiptap/pm/model';
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from '@tiptap/react';
-import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { createContext, use, useLayoutEffect, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 
+import { isBodyweight, Picker } from '@/components/book/exercise-picker';
+import { Amount, useTyped } from '@/components/book/fields';
 import { Icon } from '@/components/book/icons';
 import { insertPicturesAt, PictureContext } from '@/components/book/picture';
-import EXERCISES from '@/lib/exercises.json';
+import { ProgramDialog } from '@/components/book/program';
 import type { DocNode, Media, Page, Placed } from '@/lib/model';
 import { guessLanguage, paint, pieces } from '@/lib/paint-code';
-import { BLANK, classOf, dateOf, dayOf, draw, EFFORTS, isDay, LANGUAGES, lastTime, liftsOf, linesOf, logsIn, LONGEST_CODE, monthDays, monthName, paceOf, runsIn, trackerText, typedAmount, weeksOf, type FarUnit, type Lift, type Sport, type Tracker, type WeightUnit } from '@/lib/trackers';
+import type { Place } from '@/lib/programs';
+import { BLANK, classOf, dateOf, dayOf, draw, EFFORTS, hasCalendar, isDay, isDone, isTimed, LANGUAGES, lastDone, liftsOf, linesOf, logsIn, LONGEST_CODE, monthDays, monthName, nextDay, paceOf, planIn, planOf, runsIn, setOut, trackerText, weeksOf, type FarUnit, type Lift, type Sport, type Tracker, type WeightUnit } from '@/lib/trackers';
 
 type LogTools = {
   /** The page this is on, and every page of the journal, for what depends on the others. */
@@ -19,43 +21,6 @@ type LogTools = {
   goToPage: (pageId: string) => void;
 };
 export const LogContext = createContext<LogTools>({ page: null, pages: [], pickMedia: async () => [], goToPage: () => {} });
-
-/**
- * A field that keeps what's being typed to itself. What's on the page comes back a moment after each key, which would send the
- * caret to the end; so it's only taken from there when something else has changed it, such as Undo.
- */
-function useTyped(value: string, save: (text: string) => void) {
-  const [{ text, seen }, set] = useState({ text: value, seen: value });
-  if (value !== seen) set({ text: value, seen: value });
-  return [
-    value === seen ? text : value,
-    (next: string) => {
-      set({ text: next, seen });
-      save(next);
-    },
-  ] as const;
-}
-
-function Amount({ value, label, onChange, whole, most = 9999, placeholder = '0' }: { value: string; label: string; onChange: (v: string) => void; whole?: boolean; most?: number; placeholder?: string }) {
-  const [text, type] = useTyped(value, onChange);
-  return (
-    <input
-      className="bk-amount"
-      value={text}
-      placeholder={placeholder}
-      aria-label={label}
-      inputMode={whole ? 'numeric' : 'decimal'}
-      enterKeyHint="next"
-      autoComplete="off"
-      onFocus={(e) => e.target.select()}
-      onChange={(e) => {
-        const next = typedAmount(e.target.value);
-        if (next === null || Number(next) > most || (whole && next.includes('.'))) return;
-        type(next);
-      }}
-    />
-  );
-}
 
 function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T | null; onChange: (v: T) => void }) {
   return (
@@ -100,74 +65,22 @@ const trackedYet = (page: Page) => !!page.doc?.content?.some((n) => trackerText(
 
 /* ---- Workouts ---- */
 
-type Exercise = [name: string, group: string, gear: string];
-const GROUPS = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Cardio', 'Stretching'];
-
-/** Every exercise there is, over the whole desk. The list comes from Free Exercise DB, which is in the public domain. */
-function Picker({ recent, onPick, onClose }: { recent: string[]; onPick: (name: string) => void; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [search, setSearch] = useState('');
-  const [group, setGroup] = useState<string | null>(null);
-  useEffect(() => dialog.current?.showModal(), []);
-
-  const wanted = search.toLowerCase().split(/\s+/).filter(Boolean);
-  const all = EXERCISES as Exercise[];
-  const found = all.filter(([name, g, gear]) => (!group || g === group) && wanted.every((w) => `${name} ${g} ${gear}`.toLowerCase().includes(w)));
-  // The plainest match comes first: "squat" should find Barbell Squat before Barbell Squat To A Bench.
-  if (wanted.length) found.sort((a, b) => a[0].length - b[0].length);
-  const own = search.trim().slice(0, 80);
-  const known = all.some(([name]) => name.toLowerCase() === own.toLowerCase());
-  const row = (name: string, about: string) => (
-    <li key={name}>
-      <button type="button" onClick={() => onPick(name)}>
-        <strong>{name}</strong>
-        {about && <span>{about}</span>}
-      </button>
-    </li>
-  );
-  return createPortal(
-    <dialog ref={dialog} className="bk-picker" aria-label="Choose an exercise" data-no-turn onClose={onClose} onClick={(e) => e.target === dialog.current && dialog.current?.close()}>
-      <div className="bk-picker-in">
-        <div className="bk-picker-top">
-          <input type="search" value={search} placeholder="Search exercises" aria-label="Search exercises" autoComplete="off" enterKeyHint="search" onChange={(e) => setSearch(e.target.value)} />
-          <button type="button" onClick={() => dialog.current?.close()}>
-            Close
-          </button>
-        </div>
-        <div className="bk-groups">
-          {GROUPS.map((g) => (
-            <button key={g} type="button" aria-pressed={g === group} onClick={() => setGroup(g === group ? null : g)}>
-              {g}
-            </button>
-          ))}
-        </div>
-        <ul key={`${search}${group}`}>
-          {own && !known && row(own, 'Add it as your own')}
-          {!own && !group && recent.length > 0 && (
-            <>
-              <li className="bk-picker-head">Done before</li>
-              {recent.map((name) => row(name, ''))}
-              <li className="bk-picker-head">All exercises</li>
-            </>
-          )}
-          {found.slice(0, 150).map(([name, g, gear]) => row(name, [g, gear].filter(Boolean).join(', ')))}
-          {found.length > 150 && <li className="bk-picker-head">Search to see the other {found.length - 150}</li>}
-        </ul>
-      </div>
-    </dialog>,
-    document.querySelector('.bk-desk') ?? document.body,
-  );
-}
-
 function WorkoutView(props: ReactNodeViewProps) {
   const { node, updateAttributes } = props;
-  const { page, pages } = use(LogContext);
+  const { page, pages, goToPage } = use(LogContext);
   const [picking, setPicking] = useState(false);
   const unit = node.attrs.unit as WeightUnit;
   const lifts = liftsOf(node.attrs.lifts);
   const day = useDay(node.attrs.day);
   const before = logsIn(pages, 'gym');
   const recent = [...new Set(before.toReversed().flatMap((l) => liftsOf(l.node.attrs?.lifts).map((x) => x.name)))].slice(0, 8);
+
+  // Until something's been done, another day of the program can take this one's place.
+  const plan = planIn(pages);
+  const days = plan?.days.filter((d) => d.lifts.length) ?? [];
+  const waiting = !lifts.some(isDone);
+  const next = plan && days.length ? plan.days[nextDay(plan, before, page?.id ?? '')] : undefined;
+  const front = pages.find(hasCalendar);
 
   const save = (next: Lift[]) => updateAttributes({ lifts: JSON.stringify(next), day });
   const change = (i: number, lift: Lift) => save(lifts.map((l, k) => (k === i ? lift : l)));
@@ -176,8 +89,28 @@ function WorkoutView(props: ReactNodeViewProps) {
       <LogTop day={day} what="workout" onDay={(d) => updateAttributes({ day: d })} onRemove={() => remove(props)}>
         <Choice label="Weights in" options={['kg', 'lb'] as const} value={unit} onChange={(u) => updateAttributes({ unit: u })} />
       </LogTop>
+      {node.attrs.part && lifts.length > 0 && !waiting && <div className="bk-part">{node.attrs.part}</div>}
+      {waiting && days.length > 0 && (
+        <div className="bk-parts" role="group" aria-label={`Days of ${plan?.name}`}>
+          <span>{lifts.length ? 'Today' : 'Pick today’s workout'}</span>
+          {days.map((d, i) => (
+            <button key={i} type="button" aria-pressed={lifts.length ? d.name === node.attrs.part : undefined} className={!lifts.length && d === next ? 'is-next' : ''} onClick={() => updateAttributes({ part: d.name, lifts: JSON.stringify(setOut(d)) })}>
+              {d.name}
+              {!lifts.length && d === next && before.length > 0 && <small>Next</small>}
+            </button>
+          ))}
+        </div>
+      )}
+      {!lifts.length && !plan && front && (
+        <button type="button" className="bk-more" onClick={() => goToPage(front.id)}>
+          Start from a ready-made program
+        </button>
+      )}
       {lifts.map((lift, i) => {
-        const last = lastTime(before, lift.name, page?.id ?? '', day);
+        const last = lastDone(before, lift.name, page?.id ?? '', day);
+        const untouched = !lift.sets.some((s) => s.w || s.r);
+        const count = isTimed(lift.goal) ? 'sec' : 'reps';
+        const bare = lift.goal !== undefined && isBodyweight(lift.name) && !lift.sets.some((s) => s.w);
         return (
           <div key={`${i}${lift.name}`} className="bk-lift">
             <div className="bk-lift-top">
@@ -186,14 +119,28 @@ function WorkoutView(props: ReactNodeViewProps) {
                 <Icon name="close" size={16} />
               </button>
             </div>
-            {last && <div className="bk-last">Last time: {last}</div>}
+            {(last || lift.goal) && (
+              <div className="bk-last">
+                {lift.goal && `Aim for ${lift.goal}${count === 'sec' ? '' : ' reps'} a set. `}
+                {last && `Last time: ${last.text}`}
+              </div>
+            )}
+            {last && untouched && last.unit === unit && (
+              <button type="button" className="bk-more" onClick={() => change(i, { ...lift, sets: [...last.sets, ...lift.sets.slice(last.sets.length)] })}>
+                Same as last time
+              </button>
+            )}
             {lift.sets.map((s, n) => (
               <div key={n} className="bk-set">
                 <span>Set {n + 1}</span>
-                <Amount value={s.w} label={`${lift.name}, set ${n + 1}, weight in ${unit}`} onChange={(w) => change(i, { ...lift, sets: lift.sets.map((x, k) => (k === n ? { ...x, w } : x)) })} />
-                <span>{unit}</span>
-                <Amount value={s.r} whole label={`${lift.name}, set ${n + 1}, reps`} onChange={(r) => change(i, { ...lift, sets: lift.sets.map((x, k) => (k === n ? { ...x, r } : x)) })} />
-                <span>reps</span>
+                {!bare && (
+                  <>
+                    <Amount value={s.w} label={`${lift.name}, set ${n + 1}, weight in ${unit}`} onChange={(w) => change(i, { ...lift, sets: lift.sets.map((x, k) => (k === n ? { ...x, w } : x)) })} />
+                    <span>{unit}</span>
+                  </>
+                )}
+                <Amount value={s.r} whole placeholder={/^[\d–-]*/.exec(lift.goal ?? '')?.[0] || '0'} label={`${lift.name}, set ${n + 1}, ${count === 'sec' ? 'seconds' : 'reps'}`} onChange={(r) => change(i, { ...lift, sets: lift.sets.map((x, k) => (k === n ? { ...x, r } : x)) })} />
+                <span>{count}</span>
                 <button type="button" aria-label={`Remove set ${n + 1} of ${lift.name}`} onClick={() => change(i, { ...lift, sets: lift.sets.filter((_, k) => k !== n) })}>
                   <Icon name="minus" size={16} />
                 </button>
@@ -274,7 +221,7 @@ function RunView(props: ReactNodeViewProps) {
 
 /* ---- The calendar at the front ---- */
 
-function CalendarView({ node }: ReactNodeViewProps) {
+function CalendarView({ node, updateAttributes }: ReactNodeViewProps) {
   const { pages, goToPage } = use(LogContext);
   const sport = node.attrs.sport as Sport;
   const logs = logsIn(pages, sport);
@@ -289,6 +236,8 @@ function CalendarView({ node }: ReactNodeViewProps) {
   const weeks = weeksOf(runs, today);
   const most = Math.max(...weeks.map((w) => w.distance));
   const blank = pages.at(-1);
+  const plan = sport === 'gym' ? planOf(node.attrs.plan) : null;
+  const [choosing, setChoosing] = useState<Place | null>(null);
   return (
     <>
       <div className="bk-cal-top">
@@ -320,11 +269,44 @@ function CalendarView({ node }: ReactNodeViewProps) {
         })}
       </div>
       <div className="bk-cal-sum">{logs.length === 0 ? `Each day you log a ${what} is marked here.` : `${inMonth} this month. ${first}.`}</div>
+      {sport === 'gym' && !plan && (
+        <div className="bk-where">
+          <strong>Where will you train?</strong>
+          <span>
+            <button type="button" onClick={() => setChoosing('home')}>
+              At home
+            </button>
+            <button type="button" onClick={() => setChoosing('gym')}>
+              At the gym
+            </button>
+          </span>
+        </div>
+      )}
       {blank && (
         <button type="button" className="bk-act" onClick={() => goToPage(blank.id)}>
           <Icon name="plus" size={17} />
           Log a {what}
         </button>
+      )}
+      {plan && (
+        <button type="button" className="bk-following" aria-label={`Your program, ${plan.name}. See or change it`} onClick={() => setChoosing('gym')}>
+          <span>Your program</span>
+          <strong>{plan.name}</strong>
+          <Icon name="next" size={16} />
+        </button>
+      )}
+      {choosing && (
+        <ProgramDialog
+          plan={plan}
+          place={choosing}
+          onClose={() => setChoosing(null)}
+          onSave={(p) => updateAttributes({ plan: JSON.stringify(p) })}
+          onStart={(p) => {
+            updateAttributes({ plan: JSON.stringify(p) });
+            setChoosing(null);
+            if (blank) goToPage(blank.id);
+          }}
+        />
       )}
       {most > 0 && (
         <div className="bk-weeks" role="img" aria-label={`Distance in each of the last ${weeks.length} weeks: ${weeks.map((w) => `${Math.round(w.distance * 10) / 10} ${unit}`).join(', ')}`}>

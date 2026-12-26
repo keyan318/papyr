@@ -108,7 +108,7 @@ const PAGES: Record<string, ReactNode> = {
   ),
 };
 const SAYS: Record<string, string> = {
-  'gym-progress': 'Log weight and reps in kg or lb, from almost 900 exercises. Add progress photos, and see the days you trained.',
+  'gym-progress': 'Choose a ready-made program for home or the gym, then log each set in kg or lb. See the days you trained.',
   'running-progress': 'Track distance, time and pace. Add a Strava screenshot or a photo of the route.',
   'coding-notes': 'Paste your code and it’s set in colour. Write down what it taught you.',
   'brain-dump': 'Tip everything out of your head, then pick what matters.',
