@@ -25,6 +25,9 @@ type Props = {
   close?: () => Promise<void>;
   /** Takes the reader to Papyr, to start a journal of their own. */
   begin: () => Promise<void>;
+  /** The music it was sent with, and the way to start and stop it. */
+  song?: { name: string; playing: boolean };
+  playSong: (on: boolean) => Promise<void>;
   /** Told how much of the journal has loaded, 0 to 1. */
   progress: (amount: number) => Promise<void>;
   dom?: DOMProps;
@@ -82,7 +85,7 @@ function ReadSheet({ sheet, number, active, loadPreview, openMedia }: { sheet: S
 
 /** A finished book in someone else's hands: it opens, its pages turn, and nothing in it can be changed. */
 export default function ReaderDom(props: Props) {
-  const { edition } = props;
+  const { edition, song } = props;
   const loadPreview = useSteady(props.loadPreview);
   const openMedia = useSteady(props.openMedia);
   const [sheets, setSheets] = useState<Sheet[] | null>(null);
@@ -139,6 +142,18 @@ export default function ReaderDom(props: Props) {
       document.fonts.removeEventListener('loadingdone', onFonts);
     };
   }, [edition]);
+
+  // The music starts as the cover opens, and stops when the journal is closed. Once they've paused it, it stays paused.
+  const paused = useRef(false);
+  const opened = at > 0;
+  const onOpened = useEffectEvent((open: boolean) => {
+    if (song && !paused.current) props.playSong(open);
+  });
+  useEffect(() => onOpened(opened), [opened]);
+  const toggleSong = () => {
+    paused.current = !!song?.playing;
+    props.playSong(!song?.playing);
+  };
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === 'ArrowRight' || e.key === 'PageDown') goTo(at + 1);
@@ -236,6 +251,12 @@ export default function ReaderDom(props: Props) {
             Back
           </button>
         )}
+        {song && (
+          <button type="button" className="bk-song" aria-label={`${song.playing ? 'Pause' : 'Play'} the music, ${song.name}`} onClick={toggleSong}>
+            <Icon name={song.playing ? 'pause' : 'play'} size={16} />
+            <span>{song.name}</span>
+          </button>
+        )}
       </div>
       <div className="bk-stage">
         <div className="bk-book" ref={stage}>
@@ -254,7 +275,7 @@ export default function ReaderDom(props: Props) {
       </div>
       <div className="bk-foot">
         <div className="bk-count" aria-live="polite">
-          {at === 0 ? `${edition.author ? `A journal by ${edition.author}. ` : ''}Tap to open.` : at > 1 && at < total - 1 ? `${at - 1} of ${count}` : ''}
+          {at === 0 ? `${edition.author ? `A journal by ${edition.author}. ` : ''}${song ? 'Tap to open, with music.' : 'Tap to open.'}` : at > 1 && at < total - 1 ? `${at - 1} of ${count}` : ''}
         </div>
       </div>
     </div>

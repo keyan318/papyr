@@ -15,6 +15,7 @@ import { editionInPreview } from '@/lib/edition';
 import type { Media } from '@/lib/model';
 import { SAMPLE } from '@/lib/sample-edition';
 import { loadPreview } from '@/lib/store';
+import { useSong } from '@/lib/use-song';
 
 /** A shared book as its reader sees it. `preview` is the copy being looked over; `sample` is for development. */
 export default function ReadScreen() {
@@ -25,6 +26,9 @@ export default function ReadScreen() {
   const [preview] = useState(editionInPreview);
   const sample = __DEV__ && id === 'sample';
   const edition = sample ? SAMPLE : id === 'preview' ? preview?.edition : undefined;
+
+  const music = edition?.song?.uri ? edition.song : undefined;
+  const song = useSong(music?.uri, open?.kind === 'video');
 
   // The made-up book has no files of its own, so its photo is borrowed from the covers.
   const load = async (mediaId: string) => (sample ? Asset.fromModule(PAINTINGS[1].image).uri : loadPreview(preview?.bookId ?? '', mediaId));
@@ -42,6 +46,8 @@ export default function ReadScreen() {
           loadPreview={load}
           openMedia={show}
           begin={async () => Alert.alert('This is for your friend', 'On their copy, this button opens Papyr so they can start a journal of their own.')}
+          song={music && { name: music.name, playing: song.playing }}
+          playSong={async (on) => song.play(on)}
           progress={async (amount) => setProgress((p) => Math.max(p, amount))}
           close={sample ? undefined : async () => leave()}
           dom={{ style: styles.web, scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: 'never' }}

@@ -10,10 +10,11 @@ import { fonts, ink, muted, paper, rule } from '@/lib/colors';
 import { Alert, device } from '@/lib/device';
 import { makeEdition, previewEdition } from '@/lib/edition';
 import { isBlank, type Page } from '@/lib/model';
+import { pickSong } from '@/lib/pick-song';
 import { plainText, written } from '@/lib/print';
 import { linkUrl, publishBook, sendLink, unpublishBook } from '@/lib/publish';
 import { shareBook } from '@/lib/share';
-import { finishBook, useBook, useReader } from '@/lib/store';
+import { finishBook, setSong, useBook, useReader } from '@/lib/store';
 
 /** The start of what's on a page, so it's clear what would be shared. */
 function glimpse(p: Page) {
@@ -64,6 +65,12 @@ export default function ShareScreen() {
       { text: 'Stop sharing', style: 'destructive', onPress: () => book?.link && attempt('Taking it down…', 'The link is still up', () => unpublishBook(book.id, book.link!)) },
     ]);
 
+  const chooseSong = () =>
+    attempt('Adding music…', 'Could not add the music', async () => {
+      const picked = await pickSong();
+      if (picked) await setSong(id, picked);
+    });
+
   const tryIt = () => {
     if (!book) return;
     previewEdition(id, makeEdition(book, chosen.map(({ page }) => page), author.trim()));
@@ -103,6 +110,27 @@ export default function ShareScreen() {
           <View style={styles.group}>
             <Button label="See it as a friend will" disabled={chosen.length === 0} onPress={tryIt} />
             <Button kind="quiet" label="Make a PDF instead" disabled={!!busy || chosen.length === 0} onPress={sharePdf} />
+          </View>
+
+          <View style={styles.group}>
+            <Subhead>Music</Subhead>
+            {book.song ? (
+              <>
+                <Text style={styles.name} numberOfLines={2}>
+                  {book.song.name}
+                </Text>
+                <Body>
+                  {book.song.uri ? 'It starts when your friend opens the journal, and they can pause it.' : `The song file isn’t on this ${device}. A link that already has it keeps it.`}
+                  {book.link ? ' Update the link to send any change.' : ''}
+                </Body>
+              </>
+            ) : (
+              <Body>{`Add a song from your ${device}, and it plays while your friend reads. MP3, M4A, AAC or WAV, up to 20 MB.`}</Body>
+            )}
+            <View style={styles.song}>
+              <Button kind="quiet" label={book.song ? 'Change song' : 'Add a song'} disabled={!!busy} onPress={chooseSong} />
+              {book.song && <Button kind="danger" label="Remove" disabled={!!busy} onPress={() => attempt('Removing…', 'Could not remove the music', () => setSong(id))} />}
+            </View>
           </View>
 
           <View style={styles.row}>
@@ -163,6 +191,7 @@ const styles = StyleSheet.create({
   group: { gap: 8 },
   link: { fontFamily: fonts.sansMedium, fontSize: 15, lineHeight: 21, color: ink },
   stop: { alignItems: 'flex-start', marginLeft: -20 },
+  song: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -20 },
   pagesHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginRight: -20 },
   page: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, borderBottomWidth: 1, borderColor: rule },
   number: { width: 24, fontFamily: fonts.serifDisplay, fontSize: 16, color: muted, textAlign: 'right' },

@@ -8,6 +8,7 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const BUCKET = 'editions';
 export const pictureName = (mediaId: string) => `${mediaId}.jpg`;
 export const videoName = (mediaId: string) => `${mediaId}.video`;
+export const songName = (songId: string) => `${songId}.song`;
 export const fileUrl = (link: string, name: string) => `${url}/storage/v1/object/public/${BUCKET}/${link}/${encodeURIComponent(name)}`;
 
 /** The journal behind a link, or null once it's no longer shared. Throws when it can't be reached. */

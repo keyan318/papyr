@@ -34,6 +34,7 @@ const PARTS: { title: string; text: string[] }[] = [
     title: 'If you share a journal by link',
     text: [
       'A copy of the pages you choose goes online, with their photos and videos, the cover, and the name you put on it. Anyone who has the link can open it, so share it with care. Photos are sent as smaller copies without details such as where they were taken. Videos are sent as they are, and may still carry those details.',
+      'If you add a song, the file and its name go online with the copy, and anyone who has the link can hear it. Until you share, the song stays on your device; only its name is saved to your account. Share music you have the right to share.',
       'You can stop sharing at any time, and the copy is deleted.',
     ],
   },

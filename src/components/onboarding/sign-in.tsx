@@ -8,6 +8,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { useChime } from '@/components/onboarding/feel';
 import { CREAM, Mark } from '@/components/onboarding/leaf-opening';
+import { PaperQuote } from '@/components/onboarding/paper-quote';
 import { continueWithGoogle, finishLink, forgotPassword, logIn, signUp } from '@/lib/account';
 import { fonts } from '@/lib/colors';
 import { device } from '@/lib/device';
@@ -116,9 +117,7 @@ export function SignIn({ screen, line, onDone, next, onBack }: Props) {
             <Image source={require('@/assets/images/papyr-wordmark.png')} accessibilityLabel="Papyr" style={styles.wordmark} contentFit="contain" />
           </Animated.View>
           <Animated.View entering={rise(3)}>
-            <Text accessibilityRole="header" style={[styles.title, styles.centred]}>
-              “Paper has more patience than people.”
-            </Text>
+            <PaperQuote />
             <Text style={[styles.text, styles.centred, styles.by]}>Anne Frank</Text>
             <Text style={[styles.text, styles.centred]}>{line}</Text>
           </Animated.View>

@@ -10,6 +10,9 @@ export type Align = 'left' | 'center' | 'right';
  */
 export type Media = { id: string; kind: 'photo' | 'video'; uri: string; width: number; height: number; theirs?: true };
 
+/** A song of the writer's own, heard by whoever reads the copy they share. `uri` is empty on a device that hasn't got the file. */
+export type Song = { id: string; name: string; ext: 'mp3' | 'm4a' | 'aac' | 'wav'; uri: string };
+
 /** A node of the page's document, in the editor's own JSON format. */
 export type DocNode = {
   type?: string;
@@ -61,6 +64,7 @@ export type Book = {
   cover?: Cover;
   /** When the reader declared it done, if they have. */
   finishedAt?: number;
+  song?: Song;
   /** The link its shared copy is read at, while there is one. */
   link?: string;
   /** Where it is written, if not at a plain desk; see places.ts. */

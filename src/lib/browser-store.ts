@@ -102,12 +102,14 @@ async function urlOf(key: string) {
 }
 
 const mediaOf = (b: Book): Media[] => [...(b.cover?.photo ? [b.cover.photo] : []), ...b.pages.flatMap((p) => p.media)];
+/** Every file a journal has, its song among them. */
+const filesOf = (b: Book): { id: string }[] => [...mediaOf(b), ...(b.song ? [b.song] : [])];
 async function addressed(b: Book): Promise<Book> {
-  const media = mediaOf(b);
-  if (!media.length) return b;
-  const at = new Map(await Promise.all(media.map(async (m) => [m.id, await urlOf(m.id)] as const)));
+  const files = filesOf(b);
+  if (!files.length) return b;
+  const at = new Map(await Promise.all(files.map(async (m) => [m.id, await urlOf(m.id)] as const)));
   const show = (m: Media) => ({ ...m, uri: at.get(m.id) ?? '' });
-  return { ...b, cover: b.cover?.photo ? { ...b.cover, photo: show(b.cover.photo) } : b.cover, pages: b.pages.map((p) => (p.media.length ? { ...p, media: p.media.map(show) } : p)) };
+  return { ...b, ...(b.song && { song: { ...b.song, uri: at.get(b.song.id) ?? '' } }), cover: b.cover?.photo ? { ...b.cover, photo: show(b.cover.photo) } : b.cover, pages: b.pages.map((p) => (p.media.length ? { ...p, media: p.media.map(show) } : p)) };
 }
 
 /** What the database holds, as far as this tab knows. Compared by identity to find what has changed. */
@@ -237,7 +239,7 @@ export async function claimDrafts(mine: Book | undefined): Promise<Book[]> {
  * and not new ones, because another tab may be about to use them.
  */
 async function sweep(books: Book[]) {
-  const wanted = new Set(books.flatMap((b) => [b.cover?.photo?.id, ...b.pages.flatMap((p) => [...mediaIds(p.doc)])]));
+  const wanted = new Set(books.flatMap((b) => [b.cover?.photo?.id, b.song?.id, ...b.pages.flatMap((p) => [...mediaIds(p.doc)])]));
   const keys = await run<IDBValidKey[]>(['files'], 'readonly', (tx) => tx.objectStore('files').getAllKeys());
   const spare = keys.map(String).filter((key) => {
     const id = key.split('.')[0];
@@ -361,7 +363,7 @@ export async function browserPreview(m: Media): Promise<string> {
 }
 
 /*
- * A backup is one file: these letters, the length of the list, the list itself, then every photo and video end to end.
+ * A backup is one file: these letters, the length of the list, the list itself, then every photo, video and song end to end.
  * Videos are never read into memory, so a large library still fits.
  */
 const MARK = 'PAPYR001';
@@ -370,7 +372,7 @@ type Contents = Library & { files: { id: string; type: string; size: number }[] 
 export async function makeBackup({ books, shelves, reader }: Library): Promise<File> {
   const files: Contents['files'] = [];
   const blobs: Blob[] = [];
-  for (const id of new Set(books.flatMap(mediaOf).map((m) => m.id))) {
+  for (const id of new Set(books.flatMap(filesOf).map((m) => m.id))) {
     const blob = await getFile(id);
     if (!blob) continue;
     files.push({ id, type: blob.type, size: blob.size });
@@ -410,11 +412,11 @@ export async function readBackup(file: File, here: Library): Promise<{ library: 
   }
   const sound = coming.filter((b) => b !== null);
   if (sound.length < coming.length) throw new Error(NOT_A_BACKUP);
-  const wanted = new Set(sound.flatMap(mediaOf).map((m) => m.id));
+  const wanted = new Set(sound.flatMap(filesOf).map((m) => m.id));
 
   // A journal that's here too, with different writing, comes in as a second one. Its files get names of their own, so deleting one leaves the other whole.
   const renamed = new Map<string, string>();
-  const twice = new Set(sound.filter((b) => have.has(b.id)).flatMap(mediaOf).map((m) => m.id));
+  const twice = new Set(sound.filter((b) => have.has(b.id)).flatMap(filesOf).map((m) => m.id));
   let at = end;
   for (const f of saved.files) {
     if (wanted.has(f.id)) {

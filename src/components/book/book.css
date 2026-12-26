@@ -22,6 +22,9 @@
 /* Above the book */
 .bk-top { flex: none; margin-top: var(--top, 0px); height: 44px; padding: 0 10px 0 12px; display: flex; align-items: center; justify-content: space-between; }
 .bk-desk .bk-close { min-height: 44px; display: inline-flex; align-items: center; gap: 2px; font-weight: 600; font-size: 16px; }
+.bk-desk .bk-song { min-height: 44px; margin-left: auto; padding: 0 8px; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.bk-song svg { flex: none; }
+.bk-song span { max-width: min(48vw, 320px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bk-actions { display: flex; }
 .bk-note { flex: none; min-height: 36px; padding: 4px 20px; text-align: center; font-size: 13px; line-height: 18px; color: var(--navy); }
 

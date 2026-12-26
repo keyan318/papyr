@@ -13,7 +13,8 @@ import { paper } from '@/lib/colors';
 import type { Edition } from '@/lib/edition';
 import type { Media } from '@/lib/model';
 import { cardOf } from '@/lib/card';
-import { fileUrl, pictureName, readShared, videoName } from '@/lib/shared';
+import { fileUrl, pictureName, readShared, songName, videoName } from '@/lib/shared';
+import { useSong } from '@/lib/use-song';
 
 /** Written out, because chats only follow whole addresses, and the server knows itself by another name than the one people visit. */
 const SITE = process.env.EXPO_PUBLIC_SITE_URL || 'https://papyr.expo.app';
@@ -43,6 +44,9 @@ export default function SharedScreen() {
   const [open, setOpen] = useState<Media | null>(null);
   const [progress, setProgress] = useState(0);
 
+  const music = edition?.song;
+  const song = useSong(music && fileUrl(id, songName(music.id)), open?.kind === 'video');
+
   useEffect(() => {
     if (failed) return;
     let wanted = true;
@@ -69,6 +73,8 @@ export default function SharedScreen() {
           loadPreview={async (mediaId) => fileUrl(id, pictureName(mediaId))}
           openMedia={show}
           begin={begin}
+          song={music && { name: music.name, playing: song.playing }}
+          playSong={async (on) => song.play(on)}
           progress={async (amount) => setProgress((p) => Math.max(p, amount))}
           dom={{ style: styles.web, scrollEnabled: false, bounces: false, contentInsetAdjustmentBehavior: 'never' }}
         />

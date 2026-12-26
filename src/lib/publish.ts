@@ -5,12 +5,13 @@ import { server } from '@/lib/account';
 import { makeEdition, type Edition } from '@/lib/edition';
 import type { Book, Media, Page } from '@/lib/model';
 import { disown, removeSaved, resumeSaving } from '@/lib/saved';
-import { BUCKET, pictureName, readShared, videoName } from '@/lib/shared';
+import { BUCKET, pictureName, readShared, songName, videoName } from '@/lib/shared';
 import { removeJournalFiles } from '@/lib/together-files';
-import { booksTogether, forgetLink, linkBook, pictureToShare, setTogether, videoToShare } from '@/lib/store';
+import { booksTogether, forgetLink, linkBook, pictureToShare, setTogether, songToShare, videoToShare } from '@/lib/store';
 
 const OFFLINE = 'Papyr couldn’t connect. Check your internet and try again.';
 const FULL = 'This account has shared as much as it can hold. Stop sharing a journal you no longer need, then try again.';
+const NO_MUSIC = 'The music couldn’t be sent. Try again, choose another song, or take it off.';
 const NOT_YOURS = 'This journal was shared from another account. Log in with that one to change its link.';
 
 function check(error: { message: string } | null) {
@@ -33,9 +34,9 @@ export function linkUrl(link: string, kind: LinkKind = 'j'): string {
 /** Where files are kept on this phone is nobody else's business, and a covered-up photo isn't shared. */
 function cleaned(edition: Edition): Edition {
   const bare = ({ id, kind, width, height }: Media): Media => ({ id, kind, width, height, uri: '' });
-  const { cover } = edition;
+  const { cover, song } = edition;
   const photo = cover?.photo && !cover.art ? bare(cover.photo) : undefined;
-  return { ...edition, media: edition.media.map(bare), cover: cover && { ...cover, photo } };
+  return { ...edition, media: edition.media.map(bare), cover: cover && { ...cover, photo }, song: song && { ...song, uri: '' } };
 }
 
 /** Whether this account made the link. One made by another account that still works can't be touched, or quietly left up. */
@@ -67,6 +68,9 @@ export async function publishBook(book: Book, pages: Page[], author: string, pro
     if (m.kind === 'video') wanted.set(videoName(m.id), videoToShare(book.id, m.id));
   }
 
+  const { song } = book;
+  if (song) wanted.set(songName(song.id), () => songToShare(song));
+
   let link = book.link;
   if (!link || !(await isMine(link))) {
     const { data, error } = await server().from('editions').insert({ edition: null }).select('id').single();
@@ -81,7 +85,13 @@ export async function publishBook(book: Book, pages: Page[], author: string, pro
   for (const [i, [name, read]] of missing.entries()) {
     progress(i, missing.length);
     const { body, type } = await read();
-    check((await server().storage.from(BUCKET).upload(`${link}/${name}`, body, { contentType: type, cacheControl: '300' })).error);
+    const { error } = await server().storage.from(BUCKET).upload(`${link}/${name}`, body, { contentType: type, cacheControl: '300' });
+    // A server that hasn't been told of music refuses it; see supabase/migrations/20261226070000_music.sql.
+    if (error && song && name === songName(song.id) && !/network|fetch/i.test(error.message)) {
+      console.warn('The server refused the music', error.message);
+      throw new Error(NO_MUSIC);
+    }
+    check(error);
   }
   check((await server().from('editions').update({ edition, updated_at: new Date().toISOString() }).eq('id', link).select('id').single()).error);
   await removeFiles(link, there.filter((name) => !wanted.has(name)));

@@ -4,7 +4,7 @@
  * Types are the only imports, so scripts/security.test.mjs can run this on its own.
  */
 import type { Edition, EditionPage } from './edition';
-import type { Book, Cover, DocNode, Media, Page, Reader, Shelf } from './model';
+import type { Book, Cover, DocNode, Media, Page, Reader, Shelf, Song } from './model';
 
 type Loose = Record<string, unknown>;
 type Check = (v: unknown) => boolean;
@@ -92,6 +92,11 @@ function cleanMedia(raw: unknown): Media[] {
   return [{ id: raw.id, kind: raw.kind, uri: '', width: isNumber(raw.width) ? raw.width : 0, height: isNumber(raw.height) ? raw.height : 0 }];
 }
 
+function cleanSong(raw: unknown): Song | undefined {
+  if (!isObject(raw) || !isId(raw.id) || !['mp3', 'm4a', 'aac', 'wav'].includes(raw.ext as string)) return undefined;
+  return { id: raw.id, name: words(raw.name, 100) || 'Music', ext: raw.ext as Song['ext'], uri: '' };
+}
+
 function cleanCover(raw: unknown): Cover | undefined {
   if (!isObject(raw)) return undefined;
   const cover = { ...raw } as Loose;
@@ -125,6 +130,7 @@ export function cleanEdition(raw: unknown): Edition | null {
     author: words(raw.author),
     pages,
     media: list(raw.media).flatMap(cleanMedia),
+    song: cleanSong(raw.song),
   };
 }
 
@@ -140,6 +146,7 @@ export function cleanBook(raw: unknown): Book | null {
   }
   const book = { ...raw, cloth: hex(raw.cloth, '#2F49A6'), ink: hex(raw.ink, '#FFFFFF'), pages } as unknown as Book;
   if ('cover' in raw) book.cover = cleanCover(raw.cover);
+  if ('song' in raw) book.song = cleanSong(raw.song);
   for (const key of ['shelfId', 'guideId', 'place'] as const) if (!isId(book[key])) delete book[key];
   if (!isTime(book.finishedAt)) delete book.finishedAt;
   // A copy brought back is the reader's own. The one written with others is reached by its invitation.
@@ -167,5 +174,5 @@ export function cleanReader(raw: unknown): Reader | undefined {
   return reader as Reader;
 }
 
-/** Only pictures and videos come out of a backup. A web page hidden among them could otherwise be opened as part of Papyr. */
-export const cleanFileType = (type: unknown) => (typeof type === 'string' && /^(image|video)\/[\w.+-]{1,60}$/.test(type) ? type : 'application/octet-stream');
+/** Only pictures, videos and songs come out of a backup. A web page hidden among them could otherwise be opened as part of Papyr. */
+export const cleanFileType = (type: unknown) => (typeof type === 'string' && /^(image|video|audio)\/[\w.+-]{1,60}$/.test(type) ? type : 'application/octet-stream');

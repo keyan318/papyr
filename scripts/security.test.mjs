@@ -49,6 +49,13 @@ test('files can’t be fetched from elsewhere', () => {
   assert.deepEqual(made.cover, { layout: 'band', face: '', byline: '' });
 });
 
+test('a song is only a name and a kind Papyr knows', () => {
+  const song = { id: 'mbn3k2a1x9', name: 'Our song', ext: 'mp3', uri: '' };
+  assert.deepEqual(cleanEdition(edition({ song })).song, song);
+  assert.equal(cleanEdition(edition({ song: { ...song, uri: 'https://evil.example/x.mp3' } })).song.uri, '');
+  for (const bad of [{ ...song, id: '../x' }, { ...song, ext: 'html' }, { ...song, ext: ['mp3'] }, 'x', null]) assert.equal(cleanEdition(edition({ song: bad })).song, undefined);
+});
+
 test('nonsense is turned away instead of breaking the page', () => {
   for (const junk of [null, 1, 'x', [], {}, { pages: 'no' }]) assert.equal(cleanEdition(junk), null);
   for (const junk of [null, {}, { id: 'a', title: 'b', createdAt: 1, pages: [null] }, { id: '../a', title: 'b', createdAt: 1, pages: [] }]) assert.equal(cleanBook(junk), null);
@@ -60,8 +67,9 @@ test('nonsense is turned away instead of breaking the page', () => {
   assert.ok(cleanDoc(doc(deep)));
 });
 
-test('only pictures and videos come out of a backup', () => {
+test('only pictures, videos and songs come out of a backup', () => {
   assert.equal(cleanFileType('image/jpeg'), 'image/jpeg');
+  assert.equal(cleanFileType('audio/mpeg'), 'audio/mpeg');
   assert.equal(cleanFileType('text/html'), 'application/octet-stream');
   assert.equal(cleanFileType('image/png, text/html'), 'application/octet-stream');
 });

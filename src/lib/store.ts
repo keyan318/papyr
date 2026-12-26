@@ -6,9 +6,10 @@ import { browserPreview, claimDrafts, closeUp, dropBrowserFile, holdDraft as hol
 import { GUIDE_ART } from '@/lib/covers';
 import { guideById, guidePages, guideTitle, questionNodes, type Guide } from '@/lib/guided';
 import { migrate, newPage, uid, withBlankEnd } from '@/lib/migrate';
-import { isBlank, mediaIds, ratioOf, type Book, type DocNode, type Dressed, type Media, type Page, type Placed, type Reader, type Shelf, type Together } from '@/lib/model';
+import { isBlank, mediaIds, ratioOf, type Book, type DocNode, type Dressed, type Media, type Page, type Placed, type Reader, type Shelf, type Song, type Together } from '@/lib/model';
 import type { Answers } from '@/lib/onboarding';
 import { makePreview } from '@/lib/preview';
+import { SONG_TYPES, type PickedSong } from '@/lib/song';
 import { sessionStorage as storage } from '@/lib/session-storage';
 
 export const COVERS = [
@@ -130,6 +131,7 @@ function tidyMedia(list: Book[]): Book[] {
   const placed = (m: Media): Media => (m.uri ? { ...m, uri: new File(dir, m.uri.split('/').pop() ?? '').uri } : m);
   return list.map((b) => ({
     ...b,
+    ...(b.song?.uri && { song: { ...b.song, uri: new File(dir, b.song.uri.split('/').pop() ?? '').uri } }),
     cover: b.cover?.photo ? { ...b.cover, photo: placed(b.cover.photo) } : b.cover,
     pages: b.pages.map((p) => {
       const used = mediaIds(p.doc);
@@ -565,7 +567,7 @@ export async function keepFetched(bookId: string, { id, kind, ext }: { id: strin
   }
   const have = findMedia(bookId, id);
   // The journal was thrown out in the meantime.
-  if (!have && !usedElsewhere(id, bookId)) return deleteMedia({ id, kind, uri, width: 0, height: 0 });
+  if (!have && !usedElsewhere(id, bookId)) return deleteMedia({ id, uri });
   commit(books.map((b) => (b.id === bookId ? withMedia(b, (m) => (m.id === id && !m.uri ? { ...m, uri: uri!, ...(theirs && { theirs }) } : m)) : b)));
 }
 /** Stands a journal someone invited them to on the shelf. */
@@ -626,6 +628,34 @@ export function videoToShare(bookId: string, mediaId: string) {
   };
 }
 
+/** Keeps a copy of a picked song with a journal, in place of any it had. With none, the journal goes without. */
+export async function setSong(bookId: string, picked?: PickedSong) {
+  let song: Song | undefined;
+  if (picked) {
+    const { name, ext, from } = picked;
+    const id = uid();
+    let uri;
+    if (typeof from === 'string') {
+      const dir = mediaDir();
+      if (!dir.exists) dir.create();
+      const dest = new File(dir, `${id}.${ext}`);
+      await new File(from).copy(dest);
+      uri = dest.uri;
+    } else uri = await keepBrowserBlob(id, from);
+    song = { id, name, ext, uri };
+  }
+  const old = findBook(bookId)?.song;
+  commit(books.map((b) => (b.id === bookId ? { ...b, song } : b)));
+  if (old) deleteMedia(old);
+}
+
+/** Reads a journal's song, to go online with a shared copy. */
+export async function songToShare({ uri, ext }: Song) {
+  if (!uri) throw new Error('This journal’s music isn’t on this device. Choose the song again, or take it off.');
+  const body = await (web ? await fetch(uri) : new File(uri)).arrayBuffer();
+  return { body, type: SONG_TYPES[ext] };
+}
+
 /** Remembers the link a book is shared at, or forgets it. */
 export function linkBook(id: string, link: string | undefined) {
   commit(books.map((b) => (b.id === id ? { ...b, link } : b)));
@@ -664,10 +694,11 @@ export function deleteBook(bookId: string, everywhere = true) {
   const files = [...(book?.pages.flatMap((p) => p.media) ?? []), ...(book?.cover?.photo ? [book.cover.photo] : [])];
   if (everywhere && book?.saved) setThrown(book.saved, bookId, files.filter((m) => !usedElsewhere(m.id, bookId)).map((m) => m.id));
   files.filter((m) => !usedElsewhere(m.id, bookId)).forEach(deleteMedia);
+  if (book?.song) deleteMedia(book.song);
   commit(books.filter((b) => b.id !== bookId));
 }
 
-function deleteMedia(m: Media) {
+function deleteMedia(m: Pick<Media, 'id' | 'uri'>) {
   if (!m.uri) return;
   if (web) return dropBrowserFile(m.id);
   for (const f of [new File(m.uri), previewFile(m.id)]) {

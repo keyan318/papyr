@@ -21,7 +21,7 @@ const web = Platform.OS === 'web';
 const LIBRARY = 'library';
 const SHELF = 'shelf:';
 const ABOUT = ['name', 'birthday', 'welcomedAt', 'answers', 'since'] as const;
-const LOOK = ['title', 'cloth', 'ink', 'createdAt', 'shelfId', 'guideId', 'cover', 'finishedAt', 'link', 'place', 'together'] as const;
+const LOOK = ['title', 'cloth', 'ink', 'createdAt', 'shelfId', 'guideId', 'cover', 'finishedAt', 'link', 'place', 'together', 'song'] as const;
 
 const bare = ({ id, kind, width, height }: Media) => ({ id, kind, width, height });
 const asks = (n: Page['doc']): boolean => n?.type === 'prompt' || !!n?.content?.some(asks);
@@ -47,6 +47,8 @@ function bookItem(b: Book): Item {
     // Some early journals have no date, and one without is refused when it's read back.
     parts.createdAt = b.createdAt || 0;
     if (b.cover?.photo) parts.cover = { ...b.cover, photo: bare(b.cover.photo) };
+    // Only which song it is. The file stays on this device, and goes online with a shared copy.
+    if (b.song) parts.song = { ...b.song, uri: '' };
     // One written with others has its pages kept by the journal they share.
     const pages = b.together ? [] : b.pages.slice(0, b.pages.findLastIndex((p) => !isSpare(p)) + 1);
     for (const p of pages) parts[PAGE + p.id] = sheet(p);
@@ -88,6 +90,7 @@ function bookOf(id: string, { parts, order }: Item, old: Book | undefined, me: s
   const placed = (m: Media): Media => files.get(m.id) ?? { ...m, uri: '' };
   const look = Object.fromEntries(LOOK.map((key) => [key, parts[key]])) as unknown as Book;
   if (look.cover?.photo) look.cover = { ...look.cover, photo: placed(look.cover.photo) };
+  if (look.song && look.song.id === old?.song?.id) look.song = old.song;
   const pages = order.map((pageId) => {
     const part = parts[PAGE + pageId] as Page;
     const have = old?.pages.find((p) => p.id === pageId);

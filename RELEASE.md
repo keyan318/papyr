@@ -22,6 +22,7 @@ The website, the Android app and the iPhone app are released separately. The web
    - SQL Editor: run `supabase/migrations/20261226040000_pictures_together.sql`. Without it, photos and videos added to a journal written together don't reach the others, and a new title doesn't show on the invitation.
    - SQL Editor: run `supabase/migrations/20261226050000_who_may_write.sql`, before publishing. Without it, nobody can leave a journal written together, be removed from one, or delete one from their shelf.
    - SQL Editor: run `supabase/migrations/20261226060000_saved_journals.sql`. Without it, journals aren't saved to people's accounts, and stay only on the device they were written on.
+   - SQL Editor: run `supabase/migrations/20261226070000_music.sql`, before publishing. Without it, a journal with a song added can't be shared.
    - Realtime, Settings: turn off Allow public access. Papyr only uses private channels.
    - Authentication, URL Configuration: set the Site URL to the website's address (`https://papyr.expo.app`), and add `https://papyr.expo.app/**` and `papyr://**` to the redirect URLs. Without them, Google sign-in and email links can't return to the website or the app. Update both if the website's address changes.
 
