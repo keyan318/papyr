@@ -1,4 +1,5 @@
 import { Extension, type Editor } from '@tiptap/core';
+import { Collaboration } from '@tiptap/extension-collaboration';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TextAlign } from '@tiptap/extension-text-align';
 import { Color, FontFamily, FontSize, TextStyle } from '@tiptap/extension-text-style';
@@ -7,7 +8,9 @@ import type { Node as ProseNode } from '@tiptap/pm/model';
 import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { StarterKit } from '@tiptap/starter-kit';
+import type { XmlFragment } from 'yjs';
 
+import { Carets, type Others } from '@/components/book/others';
 import { Picture } from '@/components/book/picture';
 import { Prompt } from '@/components/book/prompt';
 import { pictureNode, type Align, type Placed } from '@/lib/model';
@@ -78,8 +81,9 @@ const SizeFollowsText = Extension.create({
   },
 });
 
-export const extensions = [
+const kit = (own: { undoRedo?: false }) => [
   StarterKit.configure({
+    ...own,
     heading: false,
     codeBlock: false,
     code: false,
@@ -101,6 +105,9 @@ export const extensions = [
   Picture,
   Prompt,
 ];
+export const extensions = kit({});
+/** For a page written with others. Undo there takes back only what was written here. */
+export const sharedExtensions = (fragment: XmlFragment, others: Others | null) => [...kit({ undoRedo: false }), Collaboration.configure({ fragment }), Carets.configure({ others })];
 
 /** Sets pictures in before the paragraph holding the caret, so that paragraph wraps around them. */
 export function insertPictures(editor: Editor, items: Placed[]) {

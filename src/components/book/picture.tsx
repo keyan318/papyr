@@ -11,31 +11,38 @@ const SMALLEST = 0.22;
 type PictureTools = {
   loadPreview: (mediaId: string) => Promise<string>;
   openMedia: (mediaId: string) => void;
+  /** The pictures whose files are on this device. Others are still on their way from someone. */
+  here: string[];
   /** Redraws the ruled lines while a picture changes size. */
   rule: () => void;
 };
-export const PictureContext = createContext<PictureTools>({ loadPreview: async () => '', openMedia: () => {}, rule: () => {} });
+export const PictureContext = createContext<PictureTools>({ loadPreview: async () => '', openMedia: () => {}, here: [], rule: () => {} });
 
 const previews = new Map<string, Promise<string>>();
 
 function PictureView({ node, selected, editor, getPos, updateAttributes }: ReactNodeViewProps) {
-  const { loadPreview, openMedia, rule } = use(PictureContext);
+  const { loadPreview, openMedia, here, rule } = use(PictureContext);
   const { mediaId, kind, ratio, size, align } = node.attrs;
-  const [src, setSrc] = useState('');
+  const arrived = here.includes(mediaId);
+  const [src, setSrc] = useState<string>();
   const [live, setLive] = useState<number | null>(null);
   const pull = useRef({ x: 0, y: 0, size: 0, room: 1 });
 
   useEffect(() => {
     let wanted = true;
-    if (!previews.has(mediaId)) previews.set(mediaId, loadPreview(mediaId));
-    previews.get(mediaId)!.then((s) => {
+    let preview = previews.get(mediaId);
+    if (!preview) {
+      preview = loadPreview(mediaId);
+      if (arrived) previews.set(mediaId, preview);
+    }
+    preview.then((s) => {
       if (!s) previews.delete(mediaId);
       if (wanted) setSrc(s);
     });
     return () => {
       wanted = false;
     };
-  }, [mediaId, loadPreview]);
+  }, [mediaId, arrived, loadPreview]);
 
   const shown = live ?? size;
   const wraps = align !== 'center' && shown <= WRAP_LIMIT;
@@ -80,7 +87,7 @@ function PictureView({ node, selected, editor, getPos, updateAttributes }: React
       contentEditable={false}>
       <div className="bk-frame" style={{ width: wraps ? '100%' : `${shown * 100}%`, aspectRatio: ratio }}>
         <button type="button" className="bk-shot" aria-label={kind === 'video' ? 'Video' : 'Photo'} onMouseDown={(e) => e.preventDefault()} onClick={select}>
-          {src && <img src={src} alt="" draggable={false} />}
+          {src ? <img src={src} alt="" draggable={false} /> : src === '' && <span className="bk-away">{kind === 'video' ? 'This video' : 'This photo'} is on another device</span>}
         </button>
         {kind === 'video' && (
           <button type="button" className="bk-play" aria-label="Play video" onMouseDown={(e) => e.preventDefault()} onClick={() => openMedia(mediaId)}>

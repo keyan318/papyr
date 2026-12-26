@@ -54,4 +54,6 @@
 .bk-desk.is-placed .bk-tool { border-radius: 20px; }
 .bk-desk.is-placed .bk-tool[aria-pressed='true'], .bk-desk.is-placed .bk-tool:active { background: color-mix(in srgb, var(--navy) 13%, transparent); }
 .is-placed .bk-count { width: fit-content; margin: 6px auto; padding: 10px 18px; border-radius: 21px; background: var(--sheet); }
+.is-placed .is-unkept > .bk-count { margin: 6px 0 6px 8px; padding: 10px 16px; }
+.bk-desk.is-placed .bk-keep { min-height: 42px; margin-right: 8px; padding: 0 16px; border-radius: 21px; background: var(--sheet); }
 .is-placed .bk-title::placeholder, .is-placed .bk-prose p.is-editor-empty:first-child::before { color: #666b7c; }

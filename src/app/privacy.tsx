@@ -12,17 +12,23 @@ export const generateMetadata: GenerateMetadataFunction = async () => ({ title: 
 
 const PARTS: { title: string; text: string[] }[] = [
   {
-    title: 'What stays with you',
+    title: 'Your journals',
     text: [
-      'Your journals, photos, videos, your name, your birthday if you add it, and your answers in the welcome are kept on your phone. On the website, they’re kept in your browser, on the device you write on. They aren’t sent to us, with or without an account. If your device makes its own backups, they may be included in those.',
+      'What you write is kept on your device: on your phone in the app, or in your browser on the website. When you’re signed in, it’s also saved to your account, so you can open it on your other devices. That covers your journals with their photos and videos, your shelves, your name, your birthday if you add it, and your answers in the welcome.',
+      'Only your account can open what’s saved online, unless you share a journal or write one with others, as described below. It’s sent over a secure connection and kept on our server, but it isn’t locked with a key that only you have. That means we could technically read it. We don’t, unless you ask us to help with a problem or the law requires it.',
+      'Photos are saved online as smaller copies, without details such as where they were taken. Videos are saved as they are, and may still carry those details. The originals stay on the device you added them on.',
+      'You can turn this off in Settings. New writing then stays on your device, and what’s already online stays there until you delete the journal or your account. If you were using Papyr before journals were saved online, nothing is sent until you agree.',
+      'When you log out, journals saved to your account are hidden on that device, not erased. On a device that isn’t yours, clear the browser’s data for Papyr as well.',
+      'If your device makes its own backups, your journals may be included in those.',
+      'If you open a guided journal from a link someone sent you and haven’t signed in, your writing stays in that browser tab and is gone when you close it. If you go to sign in, your browser holds it for up to a day so it’s there when you’re back. The person who sent the link can’t see what you write.',
       'When you open a PDF to read, Papyr shows it straight from your device. It isn’t uploaded, and no copy is kept. Papyr only remembers the file’s name and the page you reached.',
-      'On the website, clearing your browser’s data for Papyr deletes your journals. You can save a copy of them from Settings.',
+      'On the website, clearing your browser’s data for Papyr deletes any journals that aren’t saved to your account. You can also save a copy of them all from Settings.',
       'Papyr has no ads and doesn’t track how you use it.',
     ],
   },
   {
     title: 'Your account',
-    text: ['Papyr asks you to make an account when you start, and you need one to share journals by link. We keep your email address, and your password in a scrambled form we can’t read. If you use Google, we get your name, email address and profile picture address from Google instead of a password.'],
+    text: ['Papyr asks you to make an account when you start, and you need one to save journals online or share them by link. We keep your email address, and your password in a scrambled form we can’t read. If you use Google, we get your name, email address and profile picture address from Google instead of a password.'],
   },
   {
     title: 'If you share a journal by link',
@@ -32,13 +38,20 @@ const PARTS: { title: string; text: string[] }[] = [
     ],
   },
   {
+    title: 'If you write a journal with others',
+    text: [
+      'The whole journal goes online: all its writing, titles and cover design, including earlier versions of what was written, and its photos and videos. Photos are sent as smaller copies without details such as where they were taken. Videos are sent as they are, and may still carry those details. Only the people who accept your invitation can open it, so send the link only to them. They see the name you use in Papyr and, while you have the journal open, which page you’re on and where you’re writing. That isn’t saved. Each of them keeps a copy on their own device. A photo or video you take off a page stays online until the journal does.',
+      'The journal’s owner, at first the person who started it, can remove someone, who then can’t open it or see anything new. The owner can also stop writing together at any time, and what’s online is deleted. If you were invited, you can leave, and the journal stays online for the others. If the owner deletes the journal from their own shelf while others are writing in it, it stays online and one of the others becomes its owner. Copies already on other people’s devices stay there.',
+    ],
+  },
+  {
     title: 'Who helps us run Papyr',
-    text: ['Supabase stores accounts and shared journals. Expo hosts this website, and GitHub hosts the app download. Like most websites, they may log visits, including your IP address. We don’t sell your information.'],
+    text: ['Supabase stores accounts, saved journals, shared journals and journals written with others. Expo hosts this website, and GitHub hosts the app download. Like most websites, they may log visits, including your IP address. We don’t sell your information.'],
   },
   {
     title: 'How to delete your account',
     text: [
-      'In Papyr, open Profile and choose Delete account. Your account and every journal you shared are deleted straight away. The journals on your device stay until you delete them, remove the app, or clear your browser’s data.',
+      'In Papyr, open Profile and choose Delete account. Your account, everything saved to it, every journal you shared, and every journal written with others that you own are deleted from our server straight away. The journals on your device stay until you delete them, remove the app, or clear your browser’s data.',
       'If you no longer have the app, start writing on this website and log in to do this.',
     ],
   },

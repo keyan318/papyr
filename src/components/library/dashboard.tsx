@@ -8,6 +8,7 @@ import { MarcusWelcome } from '@/components/library/marcus-welcome';
 import { ownBooks, OwnRow } from '@/components/library/own-row';
 import { ReadPdf } from '@/components/library/read-pdf';
 import { PlaceCard } from '@/components/library/place-card';
+import { AskToSave } from '@/components/library/save-online';
 import { Body, Button, Subhead } from '@/components/library/ui';
 import { fonts, ink, muted, paper, sheet } from '@/lib/colors';
 import { creditOf, guideTitle, type Guide } from '@/lib/guided';
@@ -106,6 +107,8 @@ export function Dashboard({ books, reader, guides }: Props) {
         </View>
         {books.length > 0 && <TextInput value={search} onChangeText={setSearch} placeholder="Search your journals" placeholderTextColor="#5B6482" accessibilityLabel="Search your journals" inputMode="search" autoCorrect={false} style={[styles.search, !beside && styles.searchLow]} />}
       </View>
+
+      <AskToSave />
 
       {found ? (
         <Card>

@@ -25,6 +25,12 @@ export default function WelcomeScreen() {
   // Coming back from a confirmed email, they're signed in already.
   const at = step === 'account' && account ? 'you' : step;
   const next = () => setStep('you');
+  const { welcomedAt } = useReader();
+  // They've been here before, on another device, and their journals have just arrived.
+  const known = !you && step !== 'opening' && !!welcomedAt;
+  useEffect(() => {
+    if (known) router.replace('/');
+  }, [known]);
   return (
     <View style={styles.screen}>
       {at === 'account' && <SignIn screen="welcome" line="Sign up to start your first journal." onDone={next} />}
@@ -65,7 +71,7 @@ function You({ name: known, changing, onDone }: { name: string; changing: boolea
         <Text accessibilityRole="header" style={styles.title}>
           {changing ? 'About you' : 'Nice to meet you'}
         </Text>
-        <Text style={styles.text}>This stays in your browser, with your journals.</Text>
+        <Text style={styles.text}>This is kept with your journals.</Text>
       </Animated.View>
       <Animated.View entering={rise(2)} style={styles.form}>
         <Entry label="What should we call you?" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="given-name" maxLength={40} />

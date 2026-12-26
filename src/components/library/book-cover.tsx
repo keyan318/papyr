@@ -20,7 +20,7 @@ export function BookCover({ book, width, note, onTitle }: Props) {
   const look = lookOf(book);
   const u = width / 100;
   const large = width >= 130;
-  const art = look.printed ?? look.painting ?? (look.photo && { uri: look.photo.uri });
+  const art = look.printed ?? look.painting ?? (look.photo?.uri ? { uri: look.photo.uri } : undefined);
   const size = Math.max(titleSize(look.title) * u, art ? 8 : 13);
 
   const title = (color: string, centred = false, lines = 4) => {

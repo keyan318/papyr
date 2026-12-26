@@ -16,13 +16,13 @@ const client: SupabaseClient | null =
     ? createClient(url, key, { auth: { storage: sessionStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, flowType: 'pkce' } })
     : null;
 
-export type Account = { email: string; name: string };
+export type Account = { id: string; email: string; name: string };
 let account: Account | null = null;
 const listeners = new Set<() => void>();
 
 function keep(session: Session | null) {
   const user = session?.user;
-  account = user ? { email: user.email ?? '', name: user.user_metadata.full_name ?? user.user_metadata.name ?? '' } : null;
+  account = user ? { id: user.id, email: user.email ?? '', name: user.user_metadata.full_name ?? user.user_metadata.name ?? '' } : null;
   listeners.forEach((l) => l());
 }
 if (client && typeof window !== 'undefined') {
@@ -35,10 +35,15 @@ if (client && typeof window !== 'undefined') {
   }
 }
 
-const subscribe = (l: () => void) => {
+export const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
 };
+export const currentAccount = () => account;
+export const isSignedIn = () => account !== null;
+/** Whether they signed in just now, having read what that does, rather than having been signed in all along. */
+let fresh = false;
+export const justSignedIn = () => fresh;
 export const useAccount = () => useSyncExternalStore(subscribe, () => account, () => null);
 
 const SAY: Record<string, string> = {
@@ -78,10 +83,12 @@ function linkTo(path: string, query = ''): string {
 export async function signUp(email: string, password: string): Promise<boolean> {
   const { data, error } = await server().auth.signUp({ email, password, options: { emailRedirectTo: linkTo('auth') } });
   if (error) throw explain(error);
-  return data.session !== null;
+  fresh = data.session !== null;
+  return fresh;
 }
 
 export async function logIn(email: string, password: string) {
+  fresh = true;
   const { error } = await server().auth.signInWithPassword({ email, password });
   if (error) throw explain(error);
 }
@@ -118,6 +125,7 @@ export function finishLink(code: string): Promise<void> {
   const sent = trades.get(code);
   if (sent) return sent;
   const trade = (async () => {
+    fresh = true;
     const { error } = await server().auth.exchangeCodeForSession(code);
     if (error) throw explain(error);
   })();

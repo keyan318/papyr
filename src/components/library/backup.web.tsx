@@ -51,7 +51,7 @@ export function Backup() {
   };
   return (
     <>
-      <Setting name="Save a copy" about="Your journals are kept only here, in this browser. Save them all to a file now and then, photos included.">
+      <Setting name="Save a copy" about="Every journal in one file, with full-size photos, to keep somewhere of your own.">
         <Button kind="quiet" label={busy === 'save' ? 'Saving…' : 'Save'} disabled={!!busy} onPress={() => attempt('save', 'The copy wasn’t saved', save)} />
       </Setting>
       <Setting name="Add from a copy" about="Bring in journals from a saved file, like one from your other device.">

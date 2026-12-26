@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Backup } from '@/components/library/backup';
+import { SaveOnline } from '@/components/library/save-online';
 import { Setting, Toggle } from '@/components/library/setting';
 import { Button, Heading } from '@/components/library/ui';
 import { paper, sheet } from '@/lib/colors';
@@ -37,6 +38,7 @@ export default function SettingsScreen() {
         <Setting name="Place sounds" about="Waves, rain or a fire while you write.">
           <Toggle label="Place sounds" value={reader.ambience !== false} onChange={(ambience) => updateReader({ ambience })} />
         </Setting>
+        <SaveOnline />
         <Backup />
         {Platform.OS !== 'web' && (
           <Setting name="Welcome tour" about="See what Papyr can do, and answer Marcus’s questions again.">

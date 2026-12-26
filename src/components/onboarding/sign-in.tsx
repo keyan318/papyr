@@ -24,6 +24,8 @@ type Props = {
   /** A line of welcome under the title. */
   line: string;
   onDone: () => void;
+  /** What the button to go on says while they wait for an email, if it doesn't lead to the library. */
+  next?: string;
   /** Leaves without signing in. Left out on the first visit, which needs an account. */
   onBack?: () => void;
 };
@@ -32,7 +34,7 @@ type Props = {
 const rise = (turn: number) => FadeInDown.duration(620).delay(90 * turn).easing(Easing.bezier(0.22, 0.8, 0.24, 1));
 
 /** The logo, a welcome, and the ways in: Google or email. */
-export function SignIn({ screen, line, onDone, onBack }: Props) {
+export function SignIn({ screen, line, onDone, next, onBack }: Props) {
   const insets = useSafeAreaInsets();
   const { wide } = useWide();
   const together = wide && { justifyContent: 'center' as const };
@@ -148,14 +150,14 @@ export function SignIn({ screen, line, onDone, onBack }: Props) {
           </Text>
         </Animated.View>
         <View style={styles.ways}>
-          {sentFor === 'forgot' ? <Press label="Back to log in" kind="gold" onPress={() => go('log-in')} /> : <Press label={screen === 'welcome' && Platform.OS === 'web' ? 'Continue' : 'Open my library'} kind="gold" onPress={onDone} />}
+          {sentFor === 'forgot' ? <Press label="Back to log in" kind="gold" onPress={() => go('log-in')} /> : <Press label={next ?? (screen === 'welcome' && Platform.OS === 'web' ? 'Continue' : 'Open my library')} kind="gold" onPress={onDone} />}
         </View>
       </View>
     );
   }
 
   const words = {
-    'sign-up': { title: 'Create your account', text: `Your journals stay on this ${device} for now.`, action: 'Create account' },
+    'sign-up': { title: 'Create your account', text: 'Your journals will be saved to your account, so you can open them on any device.', action: 'Create account' },
     'log-in': { title: 'Welcome back', text: 'Log in with the email you signed up with.', action: 'Log in' },
     forgot: { title: 'Choose a new password', text: 'We’ll email you a link to set one.', action: 'Send the link' },
   }[step];

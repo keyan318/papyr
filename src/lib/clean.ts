@@ -47,7 +47,12 @@ const MARKS: Record<string, Record<string, Check>> = {
   },
 };
 /** Deeper than anyone nests a list, and shallow enough that drawing it can't exhaust the browser. */
-const DEEPEST = 200;
+export const DEEPEST = 200;
+
+export const isNode = (type: unknown): type is string => typeof type === 'string' && Object.hasOwn(NODES, type);
+export const cleanNodeAttrs = (type: string, attrs: Loose) => cleanAttrs(attrs, NODES[type]);
+/** What a style on some words may keep, or null if there's no such style. */
+export const cleanMark = (type: string, attrs: unknown) => (Object.hasOwn(MARKS, type) ? cleanAttrs(isObject(attrs) ? attrs : {}, MARKS[type]) : null);
 
 const cleanAttrs = (attrs: Loose, allowed: Record<string, Check>) =>
   Object.fromEntries(Object.entries(attrs).filter(([k, v]) => Object.hasOwn(allowed, k) && (v === null || allowed[k](v))));
@@ -137,6 +142,10 @@ export function cleanBook(raw: unknown): Book | null {
   if ('cover' in raw) book.cover = cleanCover(raw.cover);
   for (const key of ['shelfId', 'guideId', 'place'] as const) if (!isId(book[key])) delete book[key];
   if (!isTime(book.finishedAt)) delete book.finishedAt;
+  // A copy brought back is the reader's own. The one written with others is reached by its invitation.
+  delete book.together;
+  delete book.saved;
+  delete book.draft;
   if (typeof book.link !== 'string' || !/^[0-9a-f]{32}$/.test(book.link)) delete book.link;
   return book;
 }

@@ -13,7 +13,7 @@ const say = (page, what) => {
 };
 
 await Promise.all(
-  ['/', '/privacy', '/profile', '/settings', '/auth', '/sign-in', `/j/${'0'.repeat(32)}`, '/not-a-page'].map(async (page) => {
+  ['/', '/privacy', '/profile', '/settings', '/auth', '/sign-in', `/j/${'0'.repeat(32)}`, '/write/annual-review', '/not-a-page'].map(async (page) => {
     const res = await fetch(site + page, { signal: AbortSignal.timeout(20000) });
     for (const name of NEEDED) if (!res.headers.get(name)) say(page, `${name} is missing`);
     const policy = res.headers.get('content-security-policy') ?? '';

@@ -4,8 +4,11 @@ import type { Answers } from './onboarding';
 
 export type Align = 'left' | 'center' | 'right';
 
-/** A photo or video file kept in app storage. Where it sits on the page is recorded in the page's document. */
-export type Media = { id: string; kind: 'photo' | 'video'; uri: string; width: number; height: number };
+/**
+ * A photo or video file kept in app storage. Where it sits on the page is recorded in the page's document.
+ * In a journal written with others, `uri` is empty until the file has arrived, and `theirs` marks one that someone else sent.
+ */
+export type Media = { id: string; kind: 'photo' | 'video'; uri: string; width: number; height: number; theirs?: true };
 
 /** A node of the page's document, in the editor's own JSON format. */
 export type DocNode = {
@@ -25,6 +28,12 @@ export type Page = {
   /** The title a guided book was printed with. On its own it doesn't count as writing. */
   printed?: string;
 };
+
+/**
+ * A journal written with others: its id online, which account of the reader's writes in it, and whether that account owns it.
+ * `look` is how everyone's copy was dressed when this one last followed it.
+ */
+export type Together = { id: string; me: string; mine: boolean; look?: string };
 
 export type CoverLayout = 'band' | 'plate' | 'over';
 
@@ -56,6 +65,11 @@ export type Book = {
   link?: string;
   /** Where it is written, if not at a plain desk; see places.ts. */
   place?: string;
+  together?: Together;
+  /** Opened from a link and not kept yet: it lives only in its tab until they sign in. See keepDraft in store.ts. */
+  draft?: boolean;
+  /** The account it's saved to, once it has been. Shown only while that account is the one in use here. */
+  saved?: string;
 };
 export type Dressed = Pick<Book, 'title' | 'cloth' | 'ink' | 'guideId' | 'cover'>;
 
@@ -65,7 +79,7 @@ export type Shelf = { id: string; name: string; createdAt: number };
 /** How far they've read in a PDF. The PDF itself is never kept. `uri` is where Android can find it again. */
 export type Reading = { name: string; size: number; uri?: string; page: number; pages: number };
 
-/** Kept on this device only; there is no account behind it. */
+/** Who is writing here. The name, birthday and answers are saved to their account; the rest belongs to this device. */
 export type Reader = {
   name: string;
   /** As YYYY-MM-DD. The website asks on the first visit; the app has it in the profile. */
@@ -81,6 +95,10 @@ export type Reader = {
   ambience?: boolean;
   /** Whether they've folded the menu on a wide screen down to its icons. */
   slimMenu?: boolean;
+  /** Whether journals here are saved to the account. Unset until they've signed in or been asked. */
+  online?: boolean;
+  /** The account the name and shelves are saved to, once they have been. */
+  saved?: string;
   /** Their place in each PDF they've read, latest first. */
   reading?: Reading[];
 };
@@ -91,7 +109,7 @@ export type Placed = { id: string; kind: Media['kind']; ratio: number };
 const LISTS = ['bulletList', 'orderedList', 'taskList'];
 
 /** Printed questions don't count: only what the reader has added does. */
-function hasContent(node: DocNode | null | undefined): boolean {
+export function hasContent(node: DocNode | null | undefined): boolean {
   if (!node) return false;
   if (node.text || node.type === 'picture' || LISTS.includes(node.type ?? '')) return true;
   return (node.content ?? []).some(hasContent);

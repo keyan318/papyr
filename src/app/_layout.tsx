@@ -12,7 +12,9 @@ import { Unsaved } from '@/components/library/unsaved';
 import { Launch } from '@/components/onboarding/launch';
 import { enter, useInBrowser, useInside } from '@/lib/arrival';
 import { endLaunch } from '@/lib/launch';
+import { startSaving } from '@/lib/saved';
 import { loadBooks } from '@/lib/store';
+import { catchUp } from '@/lib/together';
 
 const web = Platform.OS === 'web';
 
@@ -30,12 +32,13 @@ export default function RootLayout() {
     Caveat_700Bold: require('@expo-google-fonts/caveat/700Bold/Caveat_700Bold.ttf'),
   });
 
-  // A friend opening a shared journal, or someone reading the privacy page, goes straight to it, without Papyr's own opening.
+  // A friend opening a shared journal, an invitation or a guided journal they were sent, or someone reading the privacy page, goes straight to it, without Papyr's own opening.
   const pathname = usePathname();
-  const [visiting] = useState(() => pathname.startsWith('/j/') || pathname === '/privacy');
+  const [visiting] = useState(() => /^\/(j|w|write)\//.test(pathname) || pathname === '/privacy');
 
   useEffect(() => {
-    loadBooks();
+    loadBooks().then(catchUp);
+    startSaving();
   }, []);
   useEffect(() => {
     if (!fontsReady || !visiting) return;
@@ -68,11 +71,14 @@ export default function RootLayout() {
           <Stack.Screen name="sign-in" options={{ animation: 'fade' }} />
           <Stack.Screen name="auth" options={{ animation: 'fade' }} />
           <Stack.Screen name="j/[id]" options={{ animation: 'fade' }} />
+          <Stack.Screen name="w/[id]" options={{ animation: 'fade' }} />
+          <Stack.Screen name="write/[id]" options={{ animation: 'fade' }} />
           <Stack.Screen name="privacy" />
           <Stack.Screen name="new" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="read/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="pdf" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="share/[id]" options={{ presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="together/[id]" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="cover/[id]" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="places/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="where/[id]" options={{ presentation: 'fullScreenModal' }} />

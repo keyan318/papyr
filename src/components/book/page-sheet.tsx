@@ -1,14 +1,23 @@
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { extensions } from '@/components/book/extensions';
+import { extensions, sharedExtensions } from '@/components/book/extensions';
+import { onLastWords } from '@/components/book/hooks';
+import type { Others } from '@/components/book/others';
 import { PictureContext } from '@/components/book/picture';
 import { restingPlace } from '@/components/book/prompt';
+import { useSharedTitle } from '@/components/book/room-copy';
 import { forgetMetrics, rulePage } from '@/components/book/rules';
 import { isBlank, type DocNode, type Page } from '@/lib/model';
+import { bodyOf } from '@/lib/room-doc';
+import type { Doc } from 'yjs';
 
 type Props = {
   page: Page;
+  /** The document it's in, when it's written with others. */
+  room: Doc | null;
+  /** The others' carets in it. */
+  others: Others | null;
   number: number;
   active: boolean;
   onEditor: (editor: Editor | null) => void;
@@ -23,10 +32,12 @@ function pageDate(page: Page) {
   return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-export function PageSheet({ page, number, active, onEditor, savePage, loadPreview, openMedia }: Props) {
+export function PageSheet({ page, room, others, number, active, onEditor, savePage, loadPreview, openMedia }: Props) {
   const path = useRef<SVGPathElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const [title, setTitle] = useState(page.title);
+  const [ownTitle, setTitle] = useState(page.title);
+  const { title: sharedTitle, write: writeTitle, input: titleInput } = useSharedTitle(room, page.id);
+  const title = room ? sharedTitle : ownTitle;
 
   // Changes go out in small batches, and at once when the page is put away.
   const pending = useRef<{ title?: string; doc?: DocNode }>({});
@@ -46,22 +57,23 @@ export function PageSheet({ page, number, active, onEditor, savePage, loadPrevie
     [flush],
   );
   useEffect(() => {
-    window.addEventListener('pagehide', flush);
+    const stop = onLastWords(flush);
     return () => {
-      window.removeEventListener('pagehide', flush);
+      stop();
       flush();
     };
   }, [flush]);
 
+  const [writing] = useState(() => (room ? { extensions: sharedExtensions(bodyOf(room, page.id), others) } : { extensions, content: page.doc ?? '' }));
   const editor = useEditor({
-    extensions,
-    content: page.doc ?? '',
+    ...writing,
     immediatelyRender: false,
     shouldRerenderOnTransaction: false,
     editorProps: { attributes: { class: 'bk-prose', 'aria-label': 'Page text', autocapitalize: 'sentences' } },
     // The caret starts on the first open question, or after the writing; by default a picture at the top would open already selected.
     onCreate: ({ editor: e }) => e.view.dispatch(e.state.tr.setSelection(restingPlace(e.state.doc)).setMeta('addToHistory', false)),
-    onUpdate: ({ editor: e }) => queue({ doc: e.getJSON() as DocNode }),
+    // Written with others, it's kept by the document it's in.
+    onUpdate: ({ editor: e }) => !room && queue({ doc: e.getJSON() as DocNode }),
   });
 
   const rule = useCallback(() => {
@@ -96,7 +108,8 @@ export function PageSheet({ page, number, active, onEditor, savePage, loadPrevie
     return () => onEditor(null);
   }, [editor, active, onEditor]);
 
-  const tools = useMemo(() => ({ loadPreview, openMedia, rule }), [loadPreview, openMedia, rule]);
+  const arrived = page.media.filter((m) => m.uri).map((m) => m.id).join();
+  const tools = useMemo(() => ({ loadPreview, openMedia, here: arrived.split(','), rule }), [loadPreview, openMedia, arrived, rule]);
 
   return (
     <div className="bk-sheet">
@@ -104,11 +117,13 @@ export function PageSheet({ page, number, active, onEditor, savePage, loadPrevie
       <div className="bk-date">{pageDate(page)}</div>
       <input
         className="bk-title"
+        ref={titleInput}
         value={title}
         placeholder="Title"
         aria-label="Page title"
         enterKeyHint="next"
         onChange={(e) => {
+          if (room) return writeTitle(e.target.value);
           setTitle(e.target.value);
           queue({ title: e.target.value });
         }}

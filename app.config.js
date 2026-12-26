@@ -23,6 +23,8 @@ function headers() {
   if (process.env.NODE_ENV !== 'production') return always;
 
   const server = process.env.EXPO_PUBLIC_SUPABASE_URL ? new URL(process.env.EXPO_PUBLIC_SUPABASE_URL).origin : '';
+  // Journals written with others are kept in step over a connection of its own kind.
+  const live = server.replace(/^http/, 'ws');
   const scripts = [ARRIVE, WORKER, EXPO].map((s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`).join(' ');
   const policy = {
     'default-src': "'self'",
@@ -33,7 +35,7 @@ function headers() {
     'img-src': `'self' blob: data: ${server}`,
     'media-src': `'self' blob: data: ${server}`,
     'font-src': "'self' data:",
-    'connect-src': `'self' blob: data: ${server}`,
+    'connect-src': `'self' blob: data: ${server} ${live}`,
     'worker-src': "'self'",
     'manifest-src': "'self'",
     'object-src': "'none'",

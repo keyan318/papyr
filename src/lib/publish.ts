@@ -4,8 +4,10 @@ import { Platform, Share } from 'react-native';
 import { server } from '@/lib/account';
 import { makeEdition, type Edition } from '@/lib/edition';
 import type { Book, Media, Page } from '@/lib/model';
+import { disown, removeSaved, resumeSaving } from '@/lib/saved';
 import { BUCKET, pictureName, readShared, videoName } from '@/lib/shared';
-import { forgetLink, linkBook, pictureToShare, videoToShare } from '@/lib/store';
+import { removeJournalFiles } from '@/lib/together-files';
+import { booksTogether, forgetLink, linkBook, pictureToShare, setTogether, videoToShare } from '@/lib/store';
 
 const OFFLINE = 'Papyr couldn’t connect. Check your internet and try again.';
 const FULL = 'This account has shared as much as it can hold. Stop sharing a journal you no longer need, then try again.';
@@ -19,12 +21,13 @@ function check(error: { message: string } | null) {
   throw new Error(/network|fetch/i.test(error.message) ? OFFLINE : 'Something went wrong. Try again in a moment.');
 }
 
-/** The address a friend opens. While developing it is this computer's, which only works on the same Wi-Fi. */
-export function linkUrl(link: string): string {
+type LinkKind = 'j' | 'w' | 'write';
+/** The address a friend opens: `j` to read a copy, `w` to write in the journal itself, `write` to start their own copy of a guided one. While developing it is this computer's, which only works on the same Wi-Fi. */
+export function linkUrl(link: string, kind: LinkKind = 'j'): string {
   const host = Constants.expoConfig?.hostUri;
   const site = process.env.EXPO_PUBLIC_SITE_URL || (Platform.OS === 'web' ? window.location.origin : __DEV__ && host ? `http://${host}` : '');
   if (!site) throw new Error('Sharing by link isn’t set up yet.');
-  return `${site}/j/${link}`;
+  return `${site}/${kind}/${link}`;
 }
 
 /** Where files are kept on this phone is nobody else's business, and a covered-up photo isn't shared. */
@@ -107,15 +110,29 @@ export async function deleteAccount() {
     check((await server().from('editions').delete().eq('id', id)).error);
     forgetLink(id);
   }
-  check((await server().rpc('delete_account')).error);
+  const { data: started, error: unknown } = await server().rpc('my_journals');
+  // A server that has never been told of journals written together holds no files for them.
+  if (unknown?.code !== 'PGRST202') check(unknown);
+  for (const id of (started as string[] | null) ?? []) await removeJournalFiles(id);
+  const me = (await server().auth.getSession()).data.session?.user.id;
+  try {
+    if (me) await removeSaved(me);
+    check((await server().rpc('delete_account')).error);
+  } catch (e) {
+    resumeSaving();
+    throw e;
+  }
+  if (me) disown(me);
+  // Journals written with others went from the server with the account, or go on without it. The copies here are kept.
+  for (const { id, together } of booksTogether()) if (together?.me === me) setTogether(id, undefined);
   // The account is already gone, so all that's left is to forget the session here.
   await server().auth.signOut({ scope: 'local' }).catch(() => {});
 }
 
 /** Hands a link to the phone's share sheet. A browser copies it, and answers whether it could: some only allow that straight after a tap. */
-export async function sendLink(link: string, title: string): Promise<boolean> {
-  const url = linkUrl(link);
+export async function sendLink(link: string, title: string, kind: LinkKind = 'j'): Promise<boolean> {
+  const url = linkUrl(link, kind);
   if (Platform.OS === 'web') return navigator.clipboard.writeText(url).then(() => true, () => false);
-  await Share.share(Platform.OS === 'ios' ? { url } : { message: url, title }, { dialogTitle: `Share ${title}` });
+  await Share.share(Platform.OS === 'ios' ? { url } : { message: url, title }, { dialogTitle: kind === 'w' ? `Invite someone to ${title}` : `Share ${title}` });
   return true;
 }

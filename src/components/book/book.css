@@ -23,6 +23,17 @@
 .bk-top { flex: none; margin-top: var(--top, 0px); height: 44px; padding: 0 10px 0 12px; display: flex; align-items: center; justify-content: space-between; }
 .bk-desk .bk-close { min-height: 44px; display: inline-flex; align-items: center; gap: 2px; font-weight: 600; font-size: 16px; }
 .bk-actions { display: flex; }
+.bk-note { flex: none; min-height: 36px; padding: 4px 20px; text-align: center; font-size: 13px; line-height: 18px; color: var(--navy); }
+
+/* Who else is writing. Each person keeps one colour, here and on the page. */
+.bk-company { flex: none; height: 36px; padding: 0 12px; display: flex; align-items: center; justify-content: safe center; gap: 6px; overflow: auto hidden; scrollbar-width: none; font-size: 13px; }
+.bk-company::-webkit-scrollbar { display: none; }
+.bk-alone { color: var(--navy); }
+.bk-desk .bk-peer { flex: none; position: relative; height: 26px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border-radius: 13px; background: var(--hue); color: #fff; }
+.bk-desk .bk-peer:disabled { cursor: default; }
+.bk-peer::after { content: ''; position: absolute; inset: -5px 0; }
+.bk-peer-name { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.bk-peer-where { white-space: nowrap; }
 
 /* The book */
 /* Kept to itself, so the leaves' own order never lifts them over the tools. */
@@ -101,6 +112,16 @@
 .bk-prose li[data-checked] input:checked { border-color: var(--navy); background: var(--navy) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 90% no-repeat; }
 .bk-prose li[data-checked='true'] > div > p { color: #6a7390; text-decoration: line-through; text-decoration-thickness: 1px; }
 
+/* Where the others are writing. A caret takes up no room, so it never moves the words. */
+.bk-caret { position: relative; pointer-events: none; }
+.bk-caret::before { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; min-height: 1.2em; border-radius: 1px; background: var(--hue); }
+.bk-caret::after { content: attr(data-name); position: absolute; z-index: 1; left: -1px; bottom: 100%; max-width: 90px; padding: 0 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 4px 4px 4px 0; background: var(--hue); color: #fff; font: 600 11px/16px 'Hanken Grotesk', system-ui, sans-serif; text-indent: 0; animation: bk-name-fade 3s forwards; }
+.bk-caret.is-low::after { bottom: auto; top: 100%; border-radius: 0 4px 4px 4px; }
+.bk-caret.is-late::after { left: auto; right: -1px; border-radius: 4px 4px 0 4px; }
+.bk-caret.is-low.is-late::after { border-radius: 4px 0 4px 4px; }
+@keyframes bk-name-fade { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+.bk-others { background: color-mix(in srgb, var(--hue) 22%, transparent); }
+
 /* Pictures */
 .bk-picture { clear: both; padding: 5px 0; display: flex; }
 .bk-picture.is-center { justify-content: center; }
@@ -132,6 +153,11 @@
 .bk-stepper { flex: none; display: inline-flex; }
 .bk-desk .bk-stepper .bk-tool { min-width: 30px; }
 .bk-size { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
+/* A journal that isn't kept yet: the way to keep it stays in the corner, and the tools scroll beside it. */
+.bk-foot.is-unkept { display: flex; align-items: center; }
+.is-unkept > div:not(.bk-count) { flex: 1; min-width: 0; }
+.is-unkept > .bk-count { padding: 0 0 0 18px; text-align: left; }
+.bk-desk .bk-keep { flex: none; min-height: 44px; margin-left: auto; padding: 0 18px 0 12px; font-weight: 600; font-size: 14px; white-space: nowrap; }
 /* Opens over the foot of the desk, so the book stays put. */
 .bk-panel { position: absolute; left: 0; right: 0; bottom: 52px; background: var(--desk); display: flex; gap: 2px; padding: 4px 10px; overflow: auto hidden; scrollbar-width: none; }
 .bk-desk .bk-choice { padding: 0 12px; font-size: 16px; white-space: nowrap; }
@@ -195,3 +221,6 @@
 .bk-pdf-zoom { position: absolute; z-index: 1; top: calc(var(--top, 0px) + 2px); right: 10px; }
 .bk-pdf-foot input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--navy); }
 .bk-pdf-count { min-width: 76px; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* A picture whose file isn't here, in a journal written with others */
+.bk-away { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; text-align: center; font-size: 13px; line-height: 18px; color: var(--muted); }

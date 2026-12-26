@@ -48,6 +48,16 @@ export function useProgress(progress: (amount: number) => Promise<void>, laidOut
   }, [laidOut]);
 }
 
+const CLOSING = 'papyr-closing';
+/** Asks the open pages for their last few words, before the journal is closed. Not a pretend `pagehide`, which would also hang up on everyone writing together. */
+export const askForLastWords = () => window.dispatchEvent(new Event(CLOSING));
+/** Calls back when the journal is being closed, or the whole page is. */
+export function onLastWords(flush: () => void) {
+  const events = [CLOSING, 'pagehide'];
+  events.forEach((e) => window.addEventListener(e, flush));
+  return () => events.forEach((e) => window.removeEventListener(e, flush));
+}
+
 /** Holds the page still around the book. */
 export function useSteadyViewport() {
   useEffect(() => {

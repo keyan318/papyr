@@ -17,7 +17,13 @@ The website, the Android app and the iPhone app are released separately. The web
 2. In the Supabase dashboard:
    - SQL Editor: run `supabase/migrations/20261224000000_delete_account.sql`. Without it, Delete account fails.
    - SQL Editor: run `supabase/migrations/20261226010000_sharing_limits.sql`. Without it, one account could fill the server's storage.
-   - Authentication, URL Configuration: add `papyr://**` to the redirect URLs. Without it, Google sign-in and email links can't return to the app.
+   - SQL Editor: run `supabase/migrations/20261226020000_writing_together.sql`. Without it, Write together fails.
+   - SQL Editor: run `supabase/migrations/20261226030000_who_is_where.sql`. Without it, people writing together can't see each other's carets or pages; the writing itself still works.
+   - SQL Editor: run `supabase/migrations/20261226040000_pictures_together.sql`. Without it, photos and videos added to a journal written together don't reach the others, and a new title doesn't show on the invitation.
+   - SQL Editor: run `supabase/migrations/20261226050000_who_may_write.sql`, before publishing. Without it, nobody can leave a journal written together, be removed from one, or delete one from their shelf.
+   - SQL Editor: run `supabase/migrations/20261226060000_saved_journals.sql`. Without it, journals aren't saved to people's accounts, and stay only on the device they were written on.
+   - Realtime, Settings: turn off Allow public access. Papyr only uses private channels.
+   - Authentication, URL Configuration: set the Site URL to the website's address (`https://papyr.expo.app`), and add `https://papyr.expo.app/**` and `papyr://**` to the redirect URLs. Without them, Google sign-in and email links can't return to the website or the app. Update both if the website's address changes.
 
 3. Publish the website (below), then give the app builds their settings. Use the values from `.env.local`, and the website's address without a slash at the end.
 

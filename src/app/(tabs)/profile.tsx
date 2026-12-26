@@ -6,11 +6,12 @@ import { Birthday } from '@/components/library/birthday';
 import { Setting } from '@/components/library/setting';
 import { Button, Field } from '@/components/library/ui';
 import { WrittenDays } from '@/components/library/written-days';
-import { logOut, useAccount } from '@/lib/account';
+import { useAccount } from '@/lib/account';
 import { fonts, ink, muted, paper, sheet } from '@/lib/colors';
 import { Alert, device } from '@/lib/device';
 import { isBlank } from '@/lib/model';
 import { deleteAccount } from '@/lib/publish';
+import { allSaved, leaveAccount, useSaving } from '@/lib/saved';
 import { updateReader, useBooks, useReader } from '@/lib/store';
 import { useWide } from '@/lib/wide';
 
@@ -66,8 +67,20 @@ export default function ProfileScreen() {
     }
     setDeleting(false);
   };
+  const saving = useSaving();
+  const askToLeave = () =>
+    Alert.alert(
+      'Log out?',
+      saving === 'off' || saving === 'ask'
+        ? `Journals that aren’t saved online stay on this ${device}.`
+        : `Your journals won’t show on this ${device} until you log in again.${allSaved() || saving === 'saved' ? ' They’re saved in your account.' : ` Some changes aren’t saved online yet. They’ll wait on this ${device} until you’re back.`}`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Log out', onPress: () => void leaveAccount().catch((e) => Alert.alert('You’re still logged in', e instanceof Error ? e.message : 'Try again in a moment.')) },
+      ],
+    );
   const askToRemove = () =>
-    Alert.alert('Delete your account?', `Your account will be removed, and every journal you shared by link will stop opening. Journals on this ${device} are kept. This can’t be undone.`, [
+    Alert.alert('Delete your account?', `Your account and everything saved in it will be removed, so your other devices won’t get your journals any more. Every journal you shared by link will stop opening. Journals you started writing with others will go offline, though everyone keeps their own copy. Journals on this ${device} are kept. This can’t be undone.`, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete account', style: 'destructive', onPress: remove },
     ]);
@@ -98,10 +111,10 @@ export default function ProfileScreen() {
         )}
         <Birthday first={wide} />
         <Setting name="Account" about={account ? (account.email ?? 'Signed in') : 'You’re using Papyr without an account.'}>
-          {account ? <Button kind="quiet" label="Log out" onPress={() => logOut().catch(() => {})} /> : <Button kind="quiet" label="Sign in" onPress={() => router.push('/sign-in')} />}
+          {account ? <Button kind="quiet" label="Log out" onPress={askToLeave} /> : <Button kind="quiet" label="Sign in" onPress={() => router.push('/sign-in')} />}
         </Setting>
         {(account || deleting) && (
-          <Setting name="Delete account" about="Removes your account and the journals you shared by link.">
+          <Setting name="Delete account" about="Removes your account, and everything saved or shared online.">
             <Button kind="danger" label={deleting ? 'Deleting' : 'Delete'} disabled={deleting} onPress={askToRemove} />
           </Setting>
         )}

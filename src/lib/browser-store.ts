@@ -3,6 +3,7 @@ import { cleanBook, cleanFileType, cleanReader, cleanShelves } from '@/lib/clean
 import { migrate, uid } from '@/lib/migrate';
 import { mediaIds, type Book, type Media, type Reader, type Shelf } from '@/lib/model';
 import { makePreview } from '@/lib/preview';
+import type { RoomKept } from '@/lib/room';
 
 export type Library = { books: Book[]; shelves: Shelf[]; reader?: Reader };
 type Kept = Omit<Library, 'books'>;
@@ -166,6 +167,71 @@ export async function loadLibrary(): Promise<Library> {
   return { books: list, ...knownKept };
 }
 
+/*
+ * A journal opened from a link, before its writer has signed in. It stays in the tab, so a reload doesn't lose it and closing the tab does.
+ * Someone on their way to sign in may come back in another tab, from Google or an email, so for that it's also held where every tab can find it.
+ */
+const DRAFT = 'papyr-draft';
+const heldAt = (id: string) => `${DRAFT}-${id}`;
+let held = false;
+
+export function stashDraft(book: Book | undefined) {
+  try {
+    if (!book) return sessionStorage.removeItem(DRAFT);
+    const text = JSON.stringify({ book, held, at: Date.now() });
+    sessionStorage.setItem(DRAFT, text);
+    // Once it's gone from there, another tab has taken it.
+    if (held && localStorage.getItem(heldAt(book.id))) localStorage.setItem(heldAt(book.id), text);
+  } catch {}
+}
+
+/** The one this tab had before it was reloaded. */
+export async function loadDraft(): Promise<Book | undefined> {
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(DRAFT) ?? 'null');
+    if (!kept) return undefined;
+    held = kept.held;
+    return await addressed(kept.book);
+  } catch {
+    return undefined;
+  }
+}
+
+export const isHeld = () => held;
+export function holdDraft(book: Book) {
+  if (held) return;
+  try {
+    localStorage.setItem(heldAt(book.id), JSON.stringify({ book, at: Date.now() }));
+    held = true;
+    stashDraft(book);
+  } catch {}
+}
+/** They turned back from signing in, or threw it away. */
+export function letGoOfDraft(id: string) {
+  if (!held || !localStorage.getItem(heldAt(id))) return;
+  localStorage.removeItem(heldAt(id));
+  held = false;
+}
+
+/** Takes the draft to be kept: this tab's own, or else any left waiting by another tab in the last day. Each can only be taken once. */
+export async function claimDrafts(mine: Book | undefined): Promise<Book[]> {
+  if (mine) {
+    const taken = held && !localStorage.getItem(heldAt(mine.id));
+    letGoOfDraft(mine.id);
+    held = false;
+    return taken ? [] : [mine];
+  }
+  const found: Book[] = [];
+  for (const key of Object.keys(localStorage).filter((k) => k.startsWith(`${DRAFT}-`))) {
+    try {
+      const { book, at } = JSON.parse(localStorage.getItem(key)!);
+      if (Date.now() - at < DAY) found.push(book);
+    } catch {}
+    localStorage.removeItem(key);
+  }
+  return Promise.all(found.map(addressed));
+}
+
 /**
  * Clears away files no page shows any more. Not at once, so undo can still bring them back,
  * and not new ones, because another tab may be about to use them.
@@ -180,6 +246,19 @@ async function sweep(books: Book[]) {
   });
   if (spare.length) await run(['files'], 'readwrite', (tx) => spare.forEach((key) => tx.objectStore('files').delete(key)));
 }
+
+/** What a journal written with others holds. Two tabs may have it open, so what's kept is put together with what's there, never replaced. */
+export const keepRoom = (id: string, mine: RoomKept, merge: (a: RoomKept, b: RoomKept) => RoomKept) =>
+  run(['kept'], 'readwrite', (tx) => {
+    const store = tx.objectStore('kept');
+    const ask = store.get(`room-${id}`);
+    ask.onsuccess = () => store.put(ask.result ? merge(ask.result, mine) : mine, `room-${id}`);
+  });
+/** What this browser and an account last agreed on; see saver.ts. */
+export const keepSaved = (me: string, state: object) => run(['kept'], 'readwrite', (tx) => void tx.objectStore('kept').put(state, `saved-${me}`));
+export const loadSaved = <T>(me: string) => run<T | undefined>(['kept'], 'readonly', (tx) => tx.objectStore('kept').get(`saved-${me}`));
+export const loadRoom = (id: string) => run<RoomKept | undefined>(['kept'], 'readonly', (tx) => tx.objectStore('kept').get(`room-${id}`));
+export const dropRoom = (id: string) => run(['kept'], 'readwrite', (tx) => void tx.objectStore('kept').delete(`room-${id}`));
 
 const channel = typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('papyr') : undefined;
 
@@ -198,7 +277,7 @@ export async function saveLibrary(library: Library) {
   if (books.length) navigator.storage?.persist?.().catch(() => {});
 }
 
-/** Tells when another tab has saved, with the library brought up to date. What this tab has changed and not yet saved stays as it is. */
+/** Tells when another tab has saved, with the library brought up to date. What this tab has changed and not yet saved stays as it is. Answers with a way to look at once. */
 export function onSavedElsewhere(current: () => Library, take: (library: Library, replaced: string[]) => void) {
   const catchUp = async () => {
     try {
@@ -217,7 +296,8 @@ export function onSavedElsewhere(current: () => Library, take: (library: Library
           next.set(b.id, b);
           continue;
         }
-        if (have && (!untouched || JSON.stringify(have) === JSON.stringify(b))) {
+        // A draft of this tab's that another has kept is no longer a draft.
+        if (have && !have.draft && (!untouched || JSON.stringify(have) === JSON.stringify(b))) {
           books.push(have);
           next.set(b.id, untouched ? have : b);
           continue;
@@ -243,6 +323,7 @@ export function onSavedElsewhere(current: () => Library, take: (library: Library
   window.addEventListener('storage', (e) => {
     if (e.key === LAST && e.newValue) fileStash().then(catchUp, () => {});
   });
+  return catchUp;
 }
 
 /** Keeps a picked file, and returns the address it can be shown from. */
@@ -251,6 +332,13 @@ export async function keepBrowserFile(id: string, from: string): Promise<string>
   await putFile(id, blob);
   urls.set(id, URL.createObjectURL(blob));
   return urls.get(id)!;
+}
+
+/** Keeps a file that was fetched, and returns the address it can be shown from. */
+export async function keepBrowserBlob(key: string, blob: Blob): Promise<string> {
+  await putFile(key, blob);
+  urls.set(key, URL.createObjectURL(blob));
+  return urls.get(key)!;
 }
 
 export function dropBrowserFile(id: string) {
@@ -311,7 +399,7 @@ export async function readBackup(file: File, here: Library): Promise<{ library: 
   if (!Array.isArray(saved?.books) || !Array.isArray(saved.files) || !saved.files.every((f) => Number.isSafeInteger(f?.size) && f.size >= 0 && /^[\w-]{1,64}$/.test(f.id))) throw new Error(NOT_A_BACKUP);
   if (file.size !== end + saved.files.reduce((n, f) => n + f.size, 0)) throw new Error(NOT_A_BACKUP);
 
-  const bare = (b: Book) => JSON.stringify(b, (k, v) => (k === 'uri' || k === 'link' || k === 'shelfId' ? undefined : v));
+  const bare = (b: Book) => JSON.stringify(b, (k, v) => (k === 'uri' || k === 'together' || k === 'link' || k === 'saved' || k === 'shelfId' ? undefined : v));
   const have = new Map(here.books.map((b) => [b.id, b]));
   const seen = new Set(here.books.map(bare));
   let coming: (Book | null)[];

@@ -15,6 +15,7 @@ import { fonts, ink, muted, paper } from '@/lib/colors';
 import { GUIDES } from '@/lib/guided';
 import { isBlank, pageCount, type Book } from '@/lib/model';
 import { suggestGuides } from '@/lib/onboarding';
+import { AskToSave } from '@/components/library/save-online';
 import { useBooks, useBooksLoaded, useFirstVisit, useReader } from '@/lib/store';
 import { useWide } from '@/lib/wide';
 
@@ -58,6 +59,7 @@ export default function HomeScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ paddingTop: 4, paddingBottom: 48 }}>
       {loaded && <MarcusWelcome books={books} reader={reader} />}
+      <AskToSave style={styles.ask} />
 
       {loaded && !newest && (
         <>
@@ -153,6 +155,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  ask: { marginHorizontal: 20, marginBottom: 20 },
   screen: { flex: 1, backgroundColor: paper },
   head: { paddingHorizontal: 20 },
   guided: { paddingTop: 24, gap: 4 },

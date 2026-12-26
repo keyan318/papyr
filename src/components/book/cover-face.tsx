@@ -7,6 +7,8 @@ import { titleSize, type lookOf } from '@/lib/covers';
 export function CoverFace({ look, loadCover }: { look: ReturnType<typeof lookOf>; loadCover: () => Promise<string> }) {
   const file = look.printed ?? look.painting;
   const photo = look.photo?.id;
+  // One from someone else can take a moment to arrive.
+  const arrived = !!look.photo?.uri;
   const [loaded, setLoaded] = useState({ photo: '', src: '' });
 
   useEffect(() => {
@@ -16,7 +18,7 @@ export function CoverFace({ look, loadCover }: { look: ReturnType<typeof lookOf>
     return () => {
       wanted = false;
     };
-  }, [photo, loadCover]);
+  }, [photo, arrived, loadCover]);
 
   const src = file ? Asset.fromModule(file).uri : photo && loaded.photo === photo ? loaded.src : '';
   const pictured = !!file || !!photo;

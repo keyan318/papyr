@@ -1,12 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/library/book-cover';
 import { Body, Button, Heading, Subhead } from '@/components/library/ui';
 import { fonts, ink, muted, paper, rule } from '@/lib/colors';
 import { GUIDE_ART } from '@/lib/covers';
+import { Alert } from '@/lib/device';
 import { guideById, guideTitle, questionCount } from '@/lib/guided';
+import { linkUrl, sendLink } from '@/lib/publish';
 import { createGuidedBook, useBooks } from '@/lib/store';
 import { useWide } from '@/lib/wide';
 
@@ -18,11 +21,24 @@ export default function GuideScreen() {
   const guide = guideById(id);
   const started = useBooks().find((b) => b.guideId === id);
 
+  const [copied, setCopied] = useState(false);
+
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/guided'));
   const open = (bookId: string) => router.replace({ pathname: '/book/[id]', params: { id: bookId } });
   const start = () => {
     const bookId = createGuidedBook(id);
     if (bookId) open(bookId);
+  };
+
+  const send = async () => {
+    if (!guide) return;
+    try {
+      const sent = await sendLink(id, guideTitle(guide), 'write');
+      setCopied(sent);
+      if (!sent) Alert.alert('Copy this link', linkUrl(id, 'write'));
+    } catch (e) {
+      Alert.alert('Could not share the link', e instanceof Error ? e.message : String(e));
+    }
   };
 
   return (
@@ -40,11 +56,10 @@ export default function GuideScreen() {
             <Heading>{guideTitle(guide)}</Heading>
             <Body>{guide.about}</Body>
             <Body>{`${questionCount(guide)} questions. It will stand on your ${guide.topic} shelf.`}</Body>
-            {started && (
-              <View style={styles.started}>
-                <Button kind="quiet" label="Open the one you started" onPress={() => open(started.id)} />
-              </View>
-            )}
+            <View style={styles.more}>
+              {started && <Button kind="quiet" label="Open the one you started" onPress={() => open(started.id)} />}
+              <Button kind="quiet" label={Platform.OS !== 'web' ? 'Send to someone' : copied ? 'Copied. Paste it in a message' : 'Copy a link for someone else'} onPress={send} />
+            </View>
           </View>
           {guide.sections.map((s) => (
             <View key={s.title} style={styles.section}>
@@ -78,7 +93,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 12, gap: 28, width: '100%', maxWidth: 560, alignSelf: 'center' },
   cover: { alignItems: 'center' },
   about: { gap: 10 },
-  started: { alignItems: 'flex-start', marginLeft: -20 },
+  more: { alignItems: 'flex-start', marginLeft: -20 },
   section: { gap: 4 },
   question: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 23, color: ink, paddingVertical: 10, borderBottomWidth: 1, borderColor: rule },
   source: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: muted },

@@ -9,6 +9,7 @@ import { paper } from '@/lib/colors';
 import { Alert } from '@/lib/device';
 import type { Dressed } from '@/lib/model';
 import { redesignBook, useBook } from '@/lib/store';
+import { shareLook } from '@/lib/together';
 
 /** Changes the cover of a book that already exists. */
 export default function CoverScreen() {
@@ -23,7 +24,10 @@ export default function CoverScreen() {
   const save = async () => {
     setBusy(true);
     try {
-      if (draft) await redesignBook(id, draft);
+      if (draft) {
+        await redesignBook(id, draft);
+        shareLook(id);
+      }
       leave();
     } catch (e) {
       setBusy(false);

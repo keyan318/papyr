@@ -8,6 +8,17 @@ import { CREAM, LeafOpening, NAVY } from '@/components/onboarding/leaf-opening';
 import { PasswordEntry, Press, SOFT } from '@/components/onboarding/sign-in';
 import { finishLink, setPassword } from '@/lib/account';
 import { fonts } from '@/lib/colors';
+import { keepDraft } from '@/lib/store';
+import { heldInvite } from '@/lib/together';
+
+/** On to the library, or to the journal they were writing or the invitation they were answering when they made their account. */
+const enter = async () => {
+  const kept = await keepDraft();
+  if (kept) return router.replace({ pathname: '/book/[id]', params: { id: kept } });
+  const invite = heldInvite();
+  if (invite) router.replace({ pathname: '/w/[id]', params: { id: invite } });
+  else router.replace('/');
+};
 
 /** Where the links in Papyr's emails land: one confirms an address, the other sets a new password. */
 export default function AuthScreen() {
@@ -24,7 +35,7 @@ export default function AuthScreen() {
     if (used.current === (code ?? '')) return;
     used.current = code ?? '';
     (code ? finishLink(code) : Promise.reject(new Error('No code'))).then(
-      () => (reset ? setState('password') : router.replace('/')),
+      () => (reset ? setState('password') : enter()),
       () => setState('failed'),
     );
   }, [code, reset]);
@@ -35,7 +46,7 @@ export default function AuthScreen() {
     setProblem('');
     try {
       await setPassword(password);
-      router.replace('/');
+      enter();
     } catch (e) {
       setProblem(e instanceof Error ? e.message : 'Something went wrong. Try again.');
       setBusy(false);
